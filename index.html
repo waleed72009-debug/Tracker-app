@@ -92,7 +92,7 @@
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
     .card.hidden-sec { display: none; }
     .card.solo { grid-column: 1 / -1; }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
     .card-title { margin: 0; font-size: 18px; font-weight: 800; }
     .counter { font-size: 12px; color: var(--muted); background: var(--panel-2); padding: 4px 9px; border-radius: 999px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -101,7 +101,7 @@
       border-radius: 9px; padding: 9px 11px; font-size: 13px; outline: none;
     }
     input[type="text"] { flex: 1; min-width: 160px; }
-    input[type="number"] { width: 82px; }
+    input[type="number"] { width: 92px; }
     .btn-primary {
       background: var(--accent); color: #062135; border: none;
       border-radius: 9px; padding: 9px 14px; font-weight: 700; cursor: pointer;
@@ -128,17 +128,40 @@
     }
     .sq-btn.check.active { background: var(--ok); color: #fff; border-color: var(--ok); }
     .sq-btn.del { color: var(--danger); border-color: rgba(239, 68, 68, 0.45); }
-    .filters { display: flex; gap: 6px; margin-bottom: 10px; }
+    .filters { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
     .filter-btn {
       background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
-      border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+      border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-weight: 700;
     }
-    .filter-btn.active { background: var(--accent); color: #062135; font-weight: 700; border-color: transparent; }
+    .filter-btn.active { background: var(--accent); color: #062135; font-weight: 800; border-color: transparent; }
     .bar-controls { display: flex; align-items: center; gap: 12px; margin-top: 7px; }
     .bar-wrap { flex: 1; height: 12px; background: rgba(148, 163, 184, 0.22); border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; background: #38bdf8; transition: width 0.15s ease, background-color 0.2s ease; }
     .bar-fill.completed { background: #22c55e; }
     .pct-slider { width: 200px; padding: 0; accent-color: #38bdf8; cursor: pointer; }
+
+    .quran-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .quran-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .plan-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      cursor: pointer; text-align: right; color: var(--text);
+    }
+    .plan-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .plan-title { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
+    .plan-desc { font-size: 12px; color: var(--muted); }
+    .surah-toast {
+      background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.5);
+      color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 700;
+      margin-bottom: 12px; display: none;
+    }
+    .surah-toast.show { display: block; }
+    .surah-list { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-left: 4px; }
+    .surah-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px;
+    }
+    .surah-row.current { border-color: var(--accent); }
+    .surah-row.done { opacity: 0.72; }
 
     .modal-overlay {
       position: fixed; inset: 0; background: rgba(4, 15, 26, 0.78);
@@ -226,6 +249,7 @@
         <button class="side-btn" id="navTasks" type="button">Tasks</button>
         <button class="side-btn" id="navGames" type="button">Games</button>
         <button class="side-btn" id="navPrayer" type="button">الصلاة</button>
+        <button class="side-btn" id="navQuran" type="button">ورد القرآن</button>
 
         <div class="side-title" style="margin-top:14px;">الإشعارات</div>
         <div class="notify-row" id="notifyToggle" role="button" tabindex="0">
@@ -336,13 +360,70 @@
           </div>
           <div class="list" id="prayerList"></div>
         </section>
+
+        <section class="card solo" id="secQuran">
+          <div class="card-header">
+            <h2 class="card-title">ورد القرآن</h2>
+            <span class="counter" id="quranSummaryBadge">السورة الحالية: الفاتحة</span>
+          </div>
+
+          <div class="quran-tabs">
+            <button type="button" class="filter-btn active" id="qTabKhatma">ختم القرآن</button>
+            <button type="button" class="filter-btn" id="qTabDaily">ورد يومي</button>
+          </div>
+
+          <div class="surah-toast" id="surahToast"></div>
+
+          <div id="quranKhatmaView">
+            <div class="quran-plans" id="quranPlansGrid"></div>
+            <div class="item">
+              <div class="item-main">
+                <div class="item-title" id="activePlanTitle">خطة ختم القرآن في شهر</div>
+                <div class="item-sub" id="activePlanDesc">المقترح: حوالي 20 صفحة يوميًا (جزء كامل).</div>
+              </div>
+              <button type="button" class="btn-primary" id="goDailyFromPlanBtn">الذهاب للورد اليومي</button>
+            </div>
+          </div>
+
+          <div id="quranDailyView" style="display:none;">
+            <div class="row" style="align-items:center;">
+              <label class="item-sub" for="khatmaDurationSelect">أنت عايز تختمها في قد إيه؟</label>
+              <select id="khatmaDurationSelect">
+                <option value="30">شهر (30 يوم — ~20 صفحة/يوم)</option>
+                <option value="60">شهرين (60 يوم — ~10 صفحات/يوم)</option>
+                <option value="90">3 شهور (90 يوم — ~7 صفحات/يوم)</option>
+                <option value="365">سنويًا (365 يوم — ~2 صفحة/يوم)</option>
+              </select>
+              <span class="counter" id="quranCompletedSurahsCount">0 / 114 سورة مكتملة</span>
+            </div>
+
+            <div class="item" style="margin-bottom:12px;">
+              <div class="item-main">
+                <div class="item-title" id="currentSurahHeading">سورة الفاتحة (7 آيات)</div>
+                <div class="item-sub" id="currentSurahSub">وصلت إلى آية 0 من 7</div>
+                <div class="bar-controls">
+                  <div class="bar-wrap"><div class="bar-fill" id="currentSurahBar" style="width:0%"></div></div>
+                </div>
+              </div>
+              <div class="actions">
+                <input type="number" id="ayahJumpInput" min="0" max="286" placeholder="آية" />
+                <button type="button" class="mini-btn" id="setAyahBtn">تحديث الآية</button>
+                <button type="button" class="btn-primary" id="incAyahBtn">+1 آية</button>
+                <button type="button" class="mini-btn" id="finishSurahBtn">إتمام السورة</button>
+                <button type="button" class="mini-btn" id="resetCurrentSurahBtn">إعادة</button>
+              </div>
+            </div>
+
+            <div class="surah-list" id="surahList"></div>
+          </div>
+        </section>
       </div>
     </main>
   </div>
 
   <script>
     (function () {
-      const K = { s:'tr_s', t:'tr_t', g:'tr_g', th:'tr_th', f:'tr_f', n:'tr_n', sec:'tr_sec', d:'tr_d', prof:'tr_prof' };
+      const K = { s:'tr_s', t:'tr_t', g:'tr_g', q:'tr_q_v2', th:'tr_th', f:'tr_f', n:'tr_n', sec:'tr_sec', d:'tr_d', prof:'tr_prof' };
       const PK = { city:'tr_p_city', cache:'tr_p_cache', done:'tr_p_done', fired:'tr_p_fired' };
       const DL = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
       const ED = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -361,36 +442,49 @@
         { key:'Maghrib', label:'صلاة المغرب' },
         { key:'Isha', label:'صلاة العشاء' }
       ];
+      const KHATMA_PLANS = [
+        { days: 30,  name: 'ختم قرآن في شهر',      desc: 'حوالي 20 صفحة يوميًا (جزء كامل)' },
+        { days: 60,  name: 'ختم قرآن في شهرين',    desc: 'حوالي 10 صفحات يوميًا (نصف جزء)' },
+        { days: 90,  name: 'ختم قرآن في 3 شهور',   desc: 'حوالي 7 صفحات يوميًا' },
+        { days: 365, name: 'ختم قرآن سنويًا',      desc: 'حوالي 2 صفحة يوميًا' }
+      ];
+      const SURAHS = [
+        ['الفاتحة',7],['البقرة',286],['آل عمران',200],['النساء',176],['المائدة',120],['الأنعام',165],['الأعراف',206],['الأنفال',75],['التوبة',129],['يونس',109],
+        ['هود',123],['يوسف',111],['الرعد',43],['إبراهيم',52],['الحجر',99],['النحل',128],['الإسراء',111],['الكهف',110],['مريم',98],['طه',135],
+        ['الأنبياء',112],['الحج',78],['المؤمنون',118],['النور',64],['الفرقان',77],['الشعراء',227],['النمل',93],['القصص',88],['العنكبوت',69],['الروم',60],
+        ['لقمان',34],['السجدة',30],['الأحزاب',73],['سبأ',54],['فاطر',45],['يس',83],['الصافات',182],['ص',88],['الزمر',75],['غافر',85],
+        ['فصلت',54],['الشورى',53],['الزخرف',89],['الدخان',59],['الجاثية',37],['الأحقاف',35],['محمد',38],['الفتح',29],['الحجرات',18],['ق',45],
+        ['الذاريات',60],['الطور',49],['النجم',62],['القمر',55],['الرحمن',78],['الواقعة',96],['الحديد',29],['المجادلة',22],['الحشر',24],['الممتحنة',13],
+        ['الصف',14],['الجمعة',11],['المنافقون',11],['التغابن',18],['الطلاق',12],['التحريم',12],['الملك',30],['القلم',52],['الحاقة',52],['المعارج',44],
+        ['نوح',28],['الجن',28],['المزمل',20],['المدثر',56],['القيامة',40],['الإنسان',31],['المرسلات',50],['النبأ',40],['النازعات',46],['عبس',42],
+        ['التكوير',29],['الإنفطار',19],['المطففين',36],['إنشقاق',25],['البروج',22],['الطارق',17],['الأعلى',19],['الغاشية',26],['الفجر',30],['البلد',20],
+        ['الشمس',15],['الليل',21],['الضحى',11],['الشرح',8],['التين',8],['العلق',19],['القدر',5],['البينة',8],['الزلزلة',8],['العاديات',11],
+        ['القارعة',11],['التكاثر',8],['العصر',3],['الهمزة',9],['الفيل',5],['قريش',4],['الماعون',7],['الكوثر',3],['الكافرون',6],['النصر',3],
+        ['المسد',5],['الإخلاص',4],['الفلق',5],['الناس',6]
+      ];
       const $ = (id) => document.getElementById(id);
 
       let days = [6, 2], gf = 'all', notifyOn = false;
       let dhikrIdx = 0, prayerCity = 'Menofia', prayerTimings = null, adhanAudio = null;
-      let profile = { name: 'مستخدم', avatar: '' };
-      let draftAvatar = '';
+      let profile = { name: 'مستخدم', avatar: '' }, draftAvatar = '';
+      let qTab = 'khatma';
+      let qState = { planDays: 30, currentIndex: 0, progress: {}, completed: {} };
 
       const rd = (k, d) => { try { const r = localStorage.getItem(k); return r === null ? d : JSON.parse(r); } catch { return d; } };
       const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
       function renderAvatarBox(el, avatarData) {
         if (!el) return;
-        if (avatarData) {
-          el.innerHTML = `<img src="${avatarData}" alt="avatar" />`;
-        } else {
-          el.textContent = '👤';
-        }
+        el.innerHTML = avatarData ? `<img src="${avatarData}" alt="avatar" />` : '👤';
       }
-
       function renderProfileUI() {
-        const name = (profile && profile.name) ? profile.name : 'مستخدم';
-        if ($('topUsername')) $('topUsername').textContent = name;
+        if ($('topUsername')) $('topUsername').textContent = (profile && profile.name) ? profile.name : 'مستخدم';
         renderAvatarBox($('topAvatar'), profile.avatar || '');
       }
-
       function todayKey() {
         const n = new Date();
         return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
       }
-
       function beep() {
         if (!notifyOn) return;
         try {
@@ -405,400 +499,326 @@
           });
         } catch {}
       }
-
       function playAdhanFallback() {
         try {
           const C = window.AudioContext || window.webkitAudioContext, ctx = new C();
-          const notes = [440, 493.88, 587.33, 659.25, 587.33, 493.88, 440];
-          notes.forEach((freq, i) => {
+          [440, 493.88, 587.33, 659.25, 587.33, 493.88, 440].forEach((freq, i) => {
             const t = ctx.currentTime + i * 0.55;
             const osc = ctx.createOscillator(), gain = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, t);
-            gain.gain.setValueAtTime(0.001, t);
-            gain.gain.exponentialRampToValueAtTime(0.18, t + 0.06);
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t); gain.gain.exponentialRampToValueAtTime(0.18, t + 0.06);
             gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(t); osc.stop(t + 0.52);
+            osc.connect(gain); gain.connect(ctx.destination); osc.start(t); osc.stop(t + 0.52);
           });
         } catch {}
       }
-
       function playAdhan() {
         try {
           if (!adhanAudio) { adhanAudio = new Audio('adhan.mp3'); adhanAudio.preload = 'auto'; }
-          adhanAudio.currentTime = 0;
-          adhanAudio.play().catch(() => playAdhanFallback());
+          adhanAudio.currentTime = 0; adhanAudio.play().catch(() => playAdhanFallback());
         } catch { playAdhanFallback(); }
       }
-
       async function alertMsg(title) {
         if (!notifyOn || !title) return;
         beep();
-        if (window.trackerApp && typeof window.trackerApp.notifyLesson === 'function') {
-          await window.trackerApp.notifyLesson(title);
-        } else if ('Notification' in window) {
+        if (window.trackerApp && typeof window.trackerApp.notifyLesson === 'function') await window.trackerApp.notifyLesson(title);
+        else if ('Notification' in window) {
           if (Notification.permission === 'granted') new Notification(title);
-          else if (Notification.permission !== 'denied') {
-            const p = await Notification.requestPermission();
-            if (p === 'granted') new Notification(title);
-          }
+          else if (Notification.permission !== 'denied') { const p = await Notification.requestPermission(); if (p === 'granted') new Notification(title); }
         }
       }
-
       function barColor(pct) {
         if (pct >= 100) return '#22c55e';
         const t = Math.max(0, Math.min(1, pct / 100));
         return `hsl(202, ${Math.round(78 + t * 14)}%, ${Math.round(66 - t * 34)}%)`;
       }
-
-      function sq(txt, cls, fn) {
-        const b = document.createElement('button');
-        b.type = 'button'; b.className = cls; b.textContent = txt; b.onclick = fn;
-        return b;
-      }
+      function sq(txt, cls, fn) { const b = document.createElement('button'); b.type='button'; b.className=cls; b.textContent=txt; b.onclick=fn; return b; }
 
       function syncNotify() {
-        const hasNotifApi = ('Notification' in window);
-        const permGranted = hasNotifApi && Notification.permission === 'granted';
+        const permGranted = ('Notification' in window) && Notification.permission === 'granted';
         const active = Boolean(notifyOn) || permGranted;
-
-        const box = $('notifyCheck');
-        if (box) {
-          box.classList.toggle('on', active);
-          box.textContent = active ? '✓' : '';
-        }
-        const banner = $('softNotifyBanner');
-        if (banner) {
-          banner.classList.toggle('hidden-sec', active);
-        }
+        if ($('notifyCheck')) { $('notifyCheck').classList.toggle('on', active); $('notifyCheck').textContent = active ? '✓' : ''; }
+        if ($('softNotifyBanner')) $('softNotifyBanner').classList.toggle('hidden-sec', active);
       }
-
       async function enableNotificationsFlow() {
-        if (!('Notification' in window)) {
-          notifyOn = true;
-          wr(K.n, true);
-          syncNotify();
-          return;
-        }
+        if (!('Notification' in window)) { notifyOn = true; wr(K.n, true); syncNotify(); return; }
         let perm = Notification.permission;
-        if (perm === 'default') {
-          try { perm = await Notification.requestPermission(); } catch { perm = 'denied'; }
-        }
-        if (perm === 'granted') {
-          notifyOn = true;
-          wr(K.n, true);
-          syncNotify();
-          try { new Notification('TRACKER', { body: 'تم تفعيل الإشعارات.' }); } catch {}
-        } else if (perm === 'denied') {
-          notifyOn = false;
-          wr(K.n, false);
-          syncNotify();
-        } else {
-          notifyOn = true;
-          wr(K.n, true);
-          syncNotify();
-        }
+        if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch { perm = 'denied'; } }
+        if (perm === 'granted') { notifyOn = true; wr(K.n, true); syncNotify(); try { new Notification('TRACKER', { body: 'تم تفعيل الإشعارات.' }); } catch {} }
+        else if (perm === 'denied') { notifyOn = false; wr(K.n, false); syncNotify(); }
+        else { notifyOn = true; wr(K.n, true); syncNotify(); }
       }
 
       function applySec(sec) {
-        const v = ['all','goals','tasks','games','prayer'].includes(sec) ? sec : 'all';
+        const v = ['all','goals','tasks','games','prayer','quran'].includes(sec) ? sec : 'all';
         wr(K.sec, v);
-        const g = $('secGoals'), t = $('secTasks'), gm = $('secGames'), pr = $('secPrayer');
+        const g=$('secGoals'), t=$('secTasks'), gm=$('secGames'), pr=$('secPrayer'), qr=$('secQuran');
         if (g) { g.classList.toggle('hidden-sec', !(v==='all'||v==='goals')); g.classList.toggle('solo', v==='goals'); }
         if (t) { t.classList.toggle('hidden-sec', !(v==='all'||v==='tasks')); t.classList.toggle('solo', v==='tasks'); }
         if (gm){ gm.classList.toggle('hidden-sec', !(v==='all'||v==='games')); gm.classList.toggle('solo', v==='all'||v==='games'); }
         if (pr){ pr.classList.toggle('hidden-sec', !(v==='all'||v==='prayer')); pr.classList.toggle('solo', v==='prayer'); }
-        [['navAll','all'],['navGoals','goals'],['navTasks','tasks'],['navGames','games'],['navPrayer','prayer']].forEach(([id, k]) => {
-          if ($(id)) $(id).classList.toggle('active', v === k);
-        });
+        if (qr){ qr.classList.toggle('hidden-sec', !(v==='all'||v==='quran')); qr.classList.toggle('solo', v==='quran'); }
+        [['navAll','all'],['navGoals','goals'],['navTasks','tasks'],['navGames','games'],['navPrayer','prayer'],['navQuran','quran']].forEach(([id,k])=>{ if($(id)) $(id).classList.toggle('active', v===k); });
       }
 
-      function renderDhikr() {
-        const el = $('dhikrText');
-        if (el) el.textContent = DHIKR[dhikrIdx % DHIKR.length];
+      function showSurahToast(msg) {
+        const el = $('surahToast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
       }
 
+      function resetQuranSurah(idx) {
+        const clampedIdx = Math.max(0, Math.min(SURAHS.length - 1, idx));
+        const [name] = SURAHS[clampedIdx];
+        qState.progress[clampedIdx] = 0;
+        qState.completed[clampedIdx] = false;
+        qState.currentIndex = clampedIdx;
+        wr(K.q, qState);
+        showSurahToast(`تمت إعادة سورة ${name} إلى 0 آية.`);
+        renderQuran();
+      }
+
+      function setQuranAyah(idx, ayahNum) {
+        const clampedIdx = Math.max(0, Math.min(SURAHS.length - 1, idx));
+        const [name, total] = SURAHS[clampedIdx];
+        const prevAyah = Math.max(0, Math.min(total, Number(qState.progress[clampedIdx]) || 0));
+        const val = Math.max(0, Math.min(total, Number(ayahNum) || 0));
+        qState.currentIndex = clampedIdx;
+        qState.progress[clampedIdx] = val;
+
+        if (val >= total) {
+          qState.completed[clampedIdx] = true;
+          const nextIdx = (clampedIdx + 1) % SURAHS.length;
+          qState.currentIndex = nextIdx;
+          if (!qState.progress[nextIdx]) qState.progress[nextIdx] = 0;
+          showSurahToast(`مبروك! أنت خلصت قراءة الآية ${total} وأتممت سورة ${name} — السورة اللي بعدها: ${SURAHS[nextIdx][0]}.`);
+        } else if (val > prevAyah && val > 0) {
+          showSurahToast(`تم إنهاء قراءة الآية ${val} من سورة ${name}.`);
+        }
+        wr(K.q, qState);
+        renderQuran();
+      }
+
+      function renderQuran() {
+        const idx = Math.max(0, Math.min(SURAHS.length - 1, Number(qState.currentIndex) || 0));
+        const [curName, curTotal] = SURAHS[idx];
+        const curAyah = Math.max(0, Math.min(curTotal, Number(qState.progress[idx]) || 0));
+        const completedCount = Object.keys(qState.completed || {}).filter(k => qState.completed[k]).length;
+
+        if ($('qTabKhatma')) $('qTabKhatma').classList.toggle('active', qTab === 'khatma');
+        if ($('qTabDaily')) $('qTabDaily').classList.toggle('active', qTab === 'daily');
+        if ($('quranKhatmaView')) $('quranKhatmaView').style.display = qTab === 'khatma' ? 'block' : 'none';
+        if ($('quranDailyView')) $('quranDailyView').style.display = qTab === 'daily' ? 'block' : 'none';
+
+        if ($('quranSummaryBadge')) $('quranSummaryBadge').textContent = `السورة الحالية: ${curName}`;
+        if ($('khatmaDurationSelect')) $('khatmaDurationSelect').value = String(qState.planDays || 30);
+        if ($('quranCompletedSurahsCount')) $('quranCompletedSurahsCount').textContent = `${completedCount} / ${SURAHS.length} سورة مكتملة`;
+
+        const activePlan = KHATMA_PLANS.find(p => p.days === Number(qState.planDays)) || KHATMA_PLANS[0];
+        if ($('activePlanTitle')) $('activePlanTitle').textContent = activePlan.name;
+        if ($('activePlanDesc')) $('activePlanDesc').textContent = activePlan.desc;
+
+        const grid = $('quranPlansGrid');
+        if (grid) {
+          grid.innerHTML = '';
+          KHATMA_PLANS.forEach(p => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'plan-card' + (Number(qState.planDays) === p.days ? ' active' : '');
+            btn.innerHTML = `<div class="plan-title">${p.name}</div><div class="plan-desc">${p.desc}</div>`;
+            btn.onclick = () => { qState.planDays = p.days; wr(K.q, qState); renderQuran(); };
+            grid.appendChild(btn);
+          });
+        }
+
+        if ($('currentSurahHeading')) $('currentSurahHeading').textContent = `سورة ${curName} (${curTotal} آية)`;
+        if ($('currentSurahSub')) $('currentSurahSub').textContent = `وصلت إلى آية ${curAyah} من ${curTotal}`;
+        if ($('currentSurahBar')) $('currentSurahBar').style.width = `${Math.round((curAyah / curTotal) * 100)}%`;
+        if ($('ayahJumpInput')) { $('ayahJumpInput').max = String(curTotal); $('ayahJumpInput').value = String(curAyah); }
+
+        const list = $('surahList');
+        if (list) {
+          list.innerHTML = '';
+          SURAHS.forEach(([sName, sTotal], i) => {
+            const pVal = Math.max(0, Math.min(sTotal, Number(qState.progress[i]) || 0));
+            const isDone = Boolean(qState.completed[i]);
+            const isCur = i === idx;
+            const row = document.createElement('div');
+            row.className = 'surah-row' + (isCur ? ' current' : '') + (isDone ? ' done' : '');
+            row.innerHTML = `
+              <div>
+                <strong>${i + 1}. ${sName}</strong>
+                <span class="item-sub"> — ${pVal} / ${sTotal} آية ${isDone ? '(مكتملة)' : ''}</span>
+              </div>
+            `;
+            const act = document.createElement('div');
+            act.className = 'actions';
+            act.append(
+              sq('اختيار', 'mini-btn', () => { qState.currentIndex = i; wr(K.q, qState); renderQuran(); }),
+              sq('✓', 'sq-btn check' + (isDone ? ' active' : ''), () => setQuranAyah(i, isDone ? 0 : sTotal)),
+              sq('إعادة', 'mini-btn', () => resetQuranSurah(i))
+            );
+            row.appendChild(act);
+            list.appendChild(row);
+          });
+        }
+      }
+
+      function renderDhikr() { if ($('dhikrText')) $('dhikrText').textContent = DHIKR[dhikrIdx % DHIKR.length]; }
       function rDays() {
-        const box = $('schedDays'); if (!box) return;
-        box.innerHTML = '';
+        const box = $('schedDays'); if (!box) return; box.innerHTML = '';
         DL.forEach((lbl, i) => {
-          const b = document.createElement('button');
-          b.type = 'button'; b.className = 'day-chip' + (days.includes(i) ? ' active' : ''); b.textContent = lbl;
-          b.onclick = () => { days = days.includes(i) ? days.filter(x => x !== i) : days.concat(i); rDays(); };
-          box.appendChild(b);
+          const b = document.createElement('button'); b.type='button'; b.className='day-chip'+(days.includes(i)?' active':''); b.textContent=lbl;
+          b.onclick = () => { days = days.includes(i) ? days.filter(x=>x!==i) : days.concat(i); rDays(); }; box.appendChild(b);
         });
       }
-
       function rList(key, listId, cntId, isSched) {
-        const arr = rd(key, []);
-        if ($(cntId)) $(cntId).textContent = String(arr.length);
+        const arr = rd(key, []); if ($(cntId)) $(cntId).textContent = String(arr.length);
         const el = $(listId); if (!el) return;
         el.innerHTML = arr.length ? '' : '<div class="item-sub">لا توجد عناصر بعد.</div>';
         arr.forEach(item => {
-          const row = document.createElement('div'); row.className = 'item';
-          const main = document.createElement('div'); main.className = 'item-main';
-          const title = document.createElement('div'); title.className = 'item-title' + (item.done ? ' done' : ''); title.textContent = item.name;
-          const sub = document.createElement('div'); sub.className = 'item-sub';
-          const dTxt = (item.days && item.days.length) ? item.days.map(i => DL[i]).join('، ') : 'كل يوم';
+          const row = document.createElement('div'); row.className='item';
+          const main = document.createElement('div'); main.className='item-main';
+          const title = document.createElement('div'); title.className='item-title'+(item.done?' done':''); title.textContent=item.name;
+          const sub = document.createElement('div'); sub.className='item-sub';
+          const dTxt = (item.days && item.days.length) ? item.days.map(i=>DL[i]).join('، ') : 'كل يوم';
           sub.textContent = isSched ? `${item.time} — ${dTxt}` : item.time;
           main.append(title, sub);
-          const act = document.createElement('div'); act.className = 'actions';
+          const act = document.createElement('div'); act.className='actions';
           act.append(
-            sq('✓', 'sq-btn check' + (item.done ? ' active' : ''), () => {
-              wr(key, rd(key, []).map(x => x.id === item.id ? { ...x, done: !x.done } : x));
-              rList(key, listId, cntId, isSched);
-            }),
-            sq('✕', 'sq-btn del', () => {
-              wr(key, rd(key, []).filter(x => x.id !== item.id));
-              rList(key, listId, cntId, isSched);
-            })
+            sq('✓','sq-btn check'+(item.done?' active':''),()=>{ wr(key,rd(key,[]).map(x=>x.id===item.id?{...x,done:!x.done}:x)); rList(key,listId,cntId,isSched); }),
+            sq('✕','sq-btn del',()=>{ wr(key,rd(key,[]).filter(x=>x.id!==item.id)); rList(key,listId,cntId,isSched); })
           );
           row.append(main, act); el.appendChild(row);
         });
       }
-
       function setPct(id, val) {
-        const pct = Math.max(0, Math.min(100, Number(val) || 0));
-        wr(K.g, rd(K.g, []).map(g => g.id === id ? { ...g, pct, status: pct >= 100 ? 'done' : 'playing' } : g));
-        rGames();
+        const pct = Math.max(0, Math.min(100, Number(val)||0));
+        wr(K.g, rd(K.g,[]).map(g=>g.id===id?{...g,pct,status:pct>=100?'done':'playing'}:g)); rGames();
       }
-
       function rGames() {
-        const all = rd(K.g, []);
-        const doneCnt = all.filter(g => g.status === 'done' || Number(g.pct) >= 100).length;
+        const all = rd(K.g, []); const doneCnt = all.filter(g=>g.status==='done'||Number(g.pct)>=100).length;
         if ($('gamesCount')) $('gamesCount').textContent = `${doneCnt} / ${all.length} مكتمل`;
-        const arr = all.filter(g => {
-          const d = g.status === 'done' || Number(g.pct) >= 100;
-          return gf === 'playing' ? !d : gf === 'done' ? d : true;
-        });
+        const arr = all.filter(g=>{ const d=g.status==='done'||Number(g.pct)>=100; return gf==='playing'?!d:gf==='done'?d:true; });
         const el = $('gamesList'); if (!el) return;
         el.innerHTML = arr.length ? '' : '<div class="item-sub">لا توجد ألعاب مطابقة.</div>';
-        arr.forEach(g => {
-          const pct = Math.max(0, Math.min(100, Number(g.pct) || 0)), d = pct >= 100 || g.status === 'done';
-          const row = document.createElement('div'); row.className = 'item';
-          const main = document.createElement('div'); main.className = 'item-main';
-          const title = document.createElement('div'); title.className = 'item-title' + (d ? ' done' : ''); title.textContent = g.name;
-          const sub = document.createElement('div'); sub.className = 'item-sub'; sub.textContent = `${pct >= 100 ? 'مكتملة' : 'قيد اللعب'} — ${pct}%`;
-          const bc = document.createElement('div'); bc.className = 'bar-controls';
-          const bw = document.createElement('div'); bw.className = 'bar-wrap';
-          const bf = document.createElement('div'); bf.className = 'bar-fill' + (pct >= 100 ? ' completed' : '');
-          bf.style.width = pct + '%'; bf.style.background = barColor(pct); bw.appendChild(bf);
-          const sl = document.createElement('input'); sl.type='range'; sl.className='pct-slider'; sl.min='0'; sl.max='100'; sl.value=String(pct);
-          sl.oninput = () => {
-            const v = Math.max(0, Math.min(100, Number(sl.value) || 0));
-            bf.style.width = v + '%'; bf.className = 'bar-fill' + (v >= 100 ? ' completed' : ''); bf.style.background = barColor(v);
-            sub.textContent = `${v >= 100 ? 'مكتملة' : 'قيد اللعب'} — ${v}%`;
-          };
-          sl.onchange = () => setPct(g.id, sl.value);
-          bc.append(bw, sl); main.append(title, sub, bc);
-          const act = document.createElement('div'); act.className = 'actions';
-          act.append(
-            sq('✓', 'sq-btn check' + (d ? ' active' : ''), () => setPct(g.id, d ? Math.min(pct, 90) : 100)),
-            sq('✕', 'sq-btn del', () => { wr(K.g, rd(K.g, []).filter(x => x.id !== g.id)); rGames(); })
-          );
-          row.append(main, act); el.appendChild(row);
+        arr.forEach(g=>{
+          const pct=Math.max(0,Math.min(100,Number(g.pct)||0)), d=pct>=100||g.status==='done';
+          const row=document.createElement('div'); row.className='item';
+          const main=document.createElement('div'); main.className='item-main';
+          const title=document.createElement('div'); title.className='item-title'+(d?' done':''); title.textContent=g.name;
+          const sub=document.createElement('div'); sub.className='item-sub'; sub.textContent=`${pct>=100?'مكتملة':'قيد اللعب'} — ${pct}%`;
+          const bc=document.createElement('div'); bc.className='bar-controls';
+          const bw=document.createElement('div'); bw.className='bar-wrap';
+          const bf=document.createElement('div'); bf.className='bar-fill'+(pct>=100?' completed':''); bf.style.width=pct+'%'; bf.style.background=barColor(pct); bw.appendChild(bf);
+          const sl=document.createElement('input'); sl.type='range'; sl.className='pct-slider'; sl.min='0'; sl.max='100'; sl.value=String(pct);
+          sl.oninput=()=>{ const v=Math.max(0,Math.min(100,Number(sl.value)||0)); bf.style.width=v+'%'; bf.className='bar-fill'+(v>=100?' completed':''); bf.style.background=barColor(v); sub.textContent=`${v>=100?'مكتملة':'قيد اللعب'} — ${v}%`; };
+          sl.onchange=()=>setPct(g.id,sl.value);
+          bc.append(bw,sl); main.append(title,sub,bc);
+          const act=document.createElement('div'); act.className='actions';
+          act.append(sq('✓','sq-btn check'+(d?' active':''),()=>setPct(g.id,d?Math.min(pct,90):100)), sq('✕','sq-btn del',()=>{wr(K.g,rd(K.g,[]).filter(x=>x.id!==g.id));rGames();}));
+          row.append(main,act); el.appendChild(row);
         });
       }
-
       function renderPrayerList() {
-        const box = $('prayerList'); if (!box) return;
-        const dk = todayKey(), allDone = rd(PK.done, {}), todayDone = allDone[dk] || {};
-        const doneCount = P_ORDER.filter(p => todayDone[p.key]).length;
-        if ($('prayerCount')) $('prayerCount').textContent = `${doneCount} / 5`;
-        box.innerHTML = '';
-        P_ORDER.forEach(p => {
-          const t = prayerTimings && prayerTimings[p.key] ? String(prayerTimings[p.key]).slice(0, 5) : '--:--';
-          const checked = Boolean(todayDone[p.key]);
-          const row = document.createElement('div'); row.className = 'item';
-          const main = document.createElement('div'); main.className = 'item-main';
-          const title = document.createElement('div'); title.className = 'item-title' + (checked ? ' done' : ''); title.textContent = p.label;
-          const sub = document.createElement('div'); sub.className = 'item-sub'; sub.textContent = `الموعد: ${t}`;
-          main.append(title, sub);
-          const act = document.createElement('div'); act.className = 'actions';
-          act.append(sq('✓', 'sq-btn check' + (checked ? ' active' : ''), () => {
-            const map = rd(PK.done, {}); map[dk] = map[dk] || {}; map[dk][p.key] = !map[dk][p.key];
-            wr(PK.done, map); renderPrayerList();
-          }));
-          row.append(main, act); box.appendChild(row);
+        const box=$('prayerList'); if(!box) return;
+        const dk=todayKey(), allDone=rd(PK.done,{}), todayDone=allDone[dk]||{};
+        const doneCount=P_ORDER.filter(p=>todayDone[p.key]).length;
+        if($('prayerCount')) $('prayerCount').textContent=`${doneCount} / 5`; box.innerHTML='';
+        P_ORDER.forEach(p=>{
+          const t=prayerTimings&&prayerTimings[p.key]?String(prayerTimings[p.key]).slice(0,5):'--:--';
+          const checked=Boolean(todayDone[p.key]);
+          const row=document.createElement('div'); row.className='item';
+          const main=document.createElement('div'); main.className='item-main';
+          main.innerHTML=`<div class="item-title${checked?' done':''}">${p.label}</div><div class="item-sub">الموعد: ${t}</div>`;
+          const act=document.createElement('div'); act.className='actions';
+          act.append(sq('✓','sq-btn check'+(checked?' active':''),()=>{ const map=rd(PK.done,{}); map[dk]=map[dk]||{}; map[dk][p.key]=!map[dk][p.key]; wr(PK.done,map); renderPrayerList(); }));
+          row.append(main,act); box.appendChild(row);
         });
       }
-
-      async function loadPrayers(force = false) {
-        const dk = todayKey(), cache = rd(PK.cache, {});
-        if (!force && cache.date === dk && cache.city === prayerCity && cache.timings) {
-          prayerTimings = cache.timings;
-          if ($('prayerStatus')) $('prayerStatus').textContent = `مصر — ${prayerCity}`;
-          renderPrayerList(); return;
-        }
+      async function loadPrayers(force=false) {
+        const dk=todayKey(), cache=rd(PK.cache,{});
+        if(!force && cache.date===dk && cache.city===prayerCity && cache.timings){ prayerTimings=cache.timings; if($('prayerStatus')) $('prayerStatus').textContent=`مصر — ${prayerCity}`; renderPrayerList(); return; }
         try {
-          const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(prayerCity)}&country=Egypt&method=5`;
-          const res = await fetch(url), json = await res.json(), t = json && json.data && json.data.timings;
-          if (t) {
-            prayerTimings = t; wr(PK.cache, { date: dk, city: prayerCity, timings: t });
-            if ($('prayerStatus')) $('prayerStatus').textContent = `مصر — ${prayerCity}`;
-            renderPrayerList();
-          }
-        } catch {
-          if (cache.timings) { prayerTimings = cache.timings; if ($('prayerStatus')) $('prayerStatus').textContent = 'وضع أوفلاين (محفوظ)'; renderPrayerList(); }
-          else if ($('prayerStatus')) $('prayerStatus').textContent = 'تعذر التحميل';
-        }
+          const res=await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(prayerCity)}&country=Egypt&method=5`), json=await res.json(), t=json&&json.data&&json.data.timings;
+          if(t){ prayerTimings=t; wr(PK.cache,{date:dk,city:prayerCity,timings:t}); if($('prayerStatus')) $('prayerStatus').textContent=`مصر — ${prayerCity}`; renderPrayerList(); }
+        } catch { if(cache.timings){ prayerTimings=cache.timings; if($('prayerStatus')) $('prayerStatus').textContent='وضع أوفلاين (محفوظ)'; renderPrayerList(); } else if($('prayerStatus')) $('prayerStatus').textContent='تعذر التحميل'; }
       }
-
       function checkPrayerAdhan() {
-        if (!prayerTimings) return;
-        const n = new Date(), ct = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
-        const dk = todayKey(), fired = rd(PK.fired, {}); let ch = false;
-        P_ORDER.forEach(p => {
-          const pt = String(prayerTimings[p.key] || '').slice(0, 5);
-          if (pt === ct) {
-            const key = `adhan_${prayerCity}_${p.key}_${dk}_${ct}`;
-            if (!fired[key]) {
-              fired[key] = true; ch = true; playAdhan();
-              if (window.trackerApp && typeof window.trackerApp.notifyLesson === 'function') window.trackerApp.notifyLesson(`حان الآن موعد ${p.label}`);
-              else if ('Notification' in window && Notification.permission === 'granted') new Notification(`حان الآن موعد ${p.label}`);
-            }
-          }
-        });
-        if (ch) wr(PK.fired, fired);
+        if(!prayerTimings) return;
+        const n=new Date(), ct=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`, dk=todayKey(), fired=rd(PK.fired,{}); let ch=false;
+        P_ORDER.forEach(p=>{ const pt=String(prayerTimings[p.key]||'').slice(0,5); if(pt===ct){ const key=`adhan_${prayerCity}_${p.key}_${dk}_${ct}`; if(!fired[key]){ fired[key]=true; ch=true; playAdhan(); if(window.trackerApp&&typeof window.trackerApp.notifyLesson==='function') window.trackerApp.notifyLesson(`حان الآن موعد ${p.label}`); else if('Notification' in window && Notification.permission==='granted') new Notification(`حان الآن موعد ${p.label}`); } } });
+        if(ch) wr(PK.fired,fired);
       }
-
-      function tick() {
-        const n = new Date(), h = n.getHours(), m = String(n.getMinutes()).padStart(2,'0');
-        if ($('clock12')) $('clock12').textContent = `${String(h % 12 || 12).padStart(2,'0')}:${m} ${h >= 12 ? 'PM' : 'AM'}`;
-        if ($('clockDay')) $('clockDay').textContent = ED[n.getDay()];
+      function tick(){ const n=new Date(), h=n.getHours(), m=String(n.getMinutes()).padStart(2,'0'); if($('clock12')) $('clock12').textContent=`${String(h%12||12).padStart(2,'0')}:${m} ${h>=12?'PM':'AM'}`; if($('clockDay')) $('clockDay').textContent=ED[n.getDay()]; }
+      function checkDue(){
+        if(!notifyOn) return; const n=new Date(), d=n.getDay(), ct=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`, dk=todayKey(), fired=rd(K.f,{}); let ch=false;
+        rd(K.s,[]).forEach(x=>{ if((!x.days||!x.days.length||x.days.includes(d))&&x.time===ct){ const k=`s_${x.id}_${dk}_${ct}`; if(!fired[k]){ fired[k]=true; ch=true; alertMsg(x.name); } } });
+        rd(K.t,[]).forEach(x=>{ if(x.time===ct){ const k=`t_${x.id}_${dk}_${ct}`; if(!fired[k]){ fired[k]=true; ch=true; alertMsg(x.name); } } });
+        if(ch) wr(K.f,fired);
       }
+      function setTh(mode){ document.body.classList.toggle('light',mode==='light'); if($('themeBtn')) $('themeBtn').textContent=mode==='light'?'🌙':'☀️'; wr(K.th,mode); }
 
-      function checkDue() {
-        if (!notifyOn) return;
-        const n = new Date(), d = n.getDay();
-        const ct = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
-        const dk = todayKey(), fired = rd(K.f, {}); let ch = false;
-        rd(K.s, []).forEach(x => { if ((!x.days || !x.days.length || x.days.includes(d)) && x.time === ct) { const k = `s_${x.id}_${dk}_${ct}`; if (!fired[k]) { fired[k] = true; ch = true; alertMsg(x.name); } } });
-        rd(K.t, []).forEach(x => { if (x.time === ct) { const k = `t_${x.id}_${dk}_${ct}`; if (!fired[k]) { fired[k] = true; ch = true; alertMsg(x.name); } } });
-        if (ch) wr(K.f, fired);
-      }
+      if($('schedForm')) $('schedForm').onsubmit=e=>{ e.preventDefault(); const arr=rd(K.s,[]); arr.push({id:String(Date.now()+Math.random()),name:$('schedName').value.trim(),time:$('schedTime').value,days:days.slice(),done:false}); wr(K.s,arr); $('schedName').value=''; rList(K.s,'schedList','schedCount',true); };
+      if($('tasksForm')) $('tasksForm').onsubmit=e=>{ e.preventDefault(); const arr=rd(K.t,[]); arr.push({id:String(Date.now()+Math.random()),name:$('taskName').value.trim(),time:$('taskTime').value,done:false}); wr(K.t,arr); $('taskName').value=''; rList(K.t,'tasksList','tasksCount',false); };
+      if($('gamesForm')) $('gamesForm').onsubmit=e=>{ e.preventDefault(); const pct=Math.max(0,Math.min(100,Number($('gamePct').value)||0)); const arr=rd(K.g,[]); arr.push({id:String(Date.now()+Math.random()),name:$('gameName').value.trim(),pct,status:pct>=100?'done':$('gameStatus').value}); wr(K.g,arr); $('gameName').value=''; $('gamePct').value='0'; rGames(); };
 
-      function setTh(mode) {
-        document.body.classList.toggle('light', mode === 'light');
-        if ($('themeBtn')) $('themeBtn').textContent = mode === 'light' ? '🌙' : '☀️';
-        wr(K.th, mode);
-      }
+      if($('qTabKhatma')) $('qTabKhatma').onclick=()=>{ qTab='khatma'; renderQuran(); };
+      if($('qTabDaily')) $('qTabDaily').onclick=()=>{ qTab='daily'; renderQuran(); };
+      if($('goDailyFromPlanBtn')) $('goDailyFromPlanBtn').onclick=()=>{ qTab='daily'; renderQuran(); };
+      if($('khatmaDurationSelect')) $('khatmaDurationSelect').onchange=e=>{ qState.planDays=Number(e.target.value)||30; wr(K.q,qState); renderQuran(); };
+      if($('incAyahBtn')) $('incAyahBtn').onclick=()=>{ const idx=qState.currentIndex||0; const cur=Number(qState.progress[idx])||0; setQuranAyah(idx,cur+1); };
+      if($('setAyahBtn')) $('setAyahBtn').onclick=()=>{ const idx=qState.currentIndex||0; setQuranAyah(idx,Number($('ayahJumpInput').value)||0); };
+      if($('finishSurahBtn')) $('finishSurahBtn').onclick=()=>{ const idx=qState.currentIndex||0; setQuranAyah(idx,SURAHS[idx][1]); };
+      if($('resetCurrentSurahBtn')) $('resetCurrentSurahBtn').onclick=()=>{ const idx=qState.currentIndex||0; resetQuranSurah(idx); };
 
-      if ($('schedForm')) $('schedForm').onsubmit = e => { e.preventDefault(); const arr = rd(K.s, []); arr.push({ id:String(Date.now()+Math.random()), name:$('schedName').value.trim(), time:$('schedTime').value, days:days.slice(), done:false }); wr(K.s, arr); $('schedName').value=''; rList(K.s,'schedList','schedCount',true); };
-      if ($('tasksForm')) $('tasksForm').onsubmit = e => { e.preventDefault(); const arr = rd(K.t, []); arr.push({ id:String(Date.now()+Math.random()), name:$('taskName').value.trim(), time:$('taskTime').value, done:false }); wr(K.t, arr); $('taskName').value=''; rList(K.t,'tasksList','tasksCount',false); };
-      if ($('gamesForm')) $('gamesForm').onsubmit = e => { e.preventDefault(); const pct = Math.max(0, Math.min(100, Number($('gamePct').value)||0)); const arr = rd(K.g, []); arr.push({ id:String(Date.now()+Math.random()), name:$('gameName').value.trim(), pct, status:pct>=100?'done':$('gameStatus').value }); wr(K.g, arr); $('gameName').value=''; $('gamePct').value='0'; rGames(); };
+      document.querySelectorAll('.filter-btn[data-filter]').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.filter-btn[data-filter]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); gf=b.dataset.filter; rGames(); });
+      if($('menuBtn')) $('menuBtn').onclick=()=>{ if($('sidebar')) $('sidebar').classList.toggle('closed'); };
+      if($('themeBtn')) $('themeBtn').onclick=()=>setTh(document.body.classList.contains('light')?'dark':'light');
+      if($('notifyToggle')) $('notifyToggle').onclick=async()=>{ const permGranted=('Notification' in window)&&Notification.permission==='granted'; if(notifyOn||permGranted){ notifyOn=false; wr(K.n,false); syncNotify(); } else { await enableNotificationsFlow(); } };
+      if($('softEnableNotifyBtn')) $('softEnableNotifyBtn').onclick=enableNotificationsFlow;
 
-      document.querySelectorAll('.filter-btn').forEach(b => b.onclick = () => { document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); gf = b.dataset.filter; rGames(); });
-      if ($('menuBtn')) $('menuBtn').onclick = () => { if ($('sidebar')) $('sidebar').classList.toggle('closed'); };
-      if ($('themeBtn')) $('themeBtn').onclick = () => setTh(document.body.classList.contains('light') ? 'dark' : 'light');
+      [['navAll','all'],['navGoals','goals'],['navTasks','tasks'],['navGames','games'],['navPrayer','prayer'],['navQuran','quran']].forEach(([id,sec])=>{ if($(id)) $(id).onclick=()=>applySec(sec); });
+      if($('nextDhikrBtn')) $('nextDhikrBtn').onclick=()=>{ dhikrIdx=(dhikrIdx+1)%DHIKR.length; wr(K.d,dhikrIdx); renderDhikr(); };
+      if($('hideDhikrBtn')) $('hideDhikrBtn').onclick=()=>{ if($('dhikrBanner')) $('dhikrBanner').classList.add('hidden-sec'); };
+      if($('prayerCity')) $('prayerCity').onchange=async e=>{ prayerCity=e.target.value||'Menofia'; wr(PK.city,prayerCity); await loadPrayers(true); };
 
-      if ($('notifyToggle')) $('notifyToggle').onclick = async () => {
-        const permGranted = ('Notification' in window) && Notification.permission === 'granted';
-        if (notifyOn || permGranted) {
-          notifyOn = false;
-          wr(K.n, false);
-          syncNotify();
-        } else {
-          await enableNotificationsFlow();
-        }
-      };
-      if ($('softEnableNotifyBtn')) $('softEnableNotifyBtn').onclick = enableNotificationsFlow;
-
-      if ($('navAll')) $('navAll').onclick = () => applySec('all');
-      if ($('navGoals')) $('navGoals').onclick = () => applySec('goals');
-      if ($('navTasks')) $('navTasks').onclick = () => applySec('tasks');
-      if ($('navGames')) $('navGames').onclick = () => applySec('games');
-      if ($('navPrayer')) $('navPrayer').onclick = () => applySec('prayer');
-
-      if ($('nextDhikrBtn')) $('nextDhikrBtn').onclick = () => { dhikrIdx = (dhikrIdx + 1) % DHIKR.length; wr(K.d, dhikrIdx); renderDhikr(); };
-      if ($('hideDhikrBtn')) $('hideDhikrBtn').onclick = () => { if ($('dhikrBanner')) $('dhikrBanner').classList.add('hidden-sec'); };
-
-      if ($('prayerCity')) $('prayerCity').onchange = async e => { prayerCity = e.target.value || 'Menofia'; wr(PK.city, prayerCity); await loadPrayers(true); };
-
-      if ($('backupBtn')) $('backupBtn').onclick = () => {
-        const blob = new Blob([JSON.stringify({ sched:rd(K.s,[]), tasks:rd(K.t,[]), games:rd(K.g,[]), prayersDone:rd(PK.done,{}), profile, exportedAt:new Date().toISOString() }, null, 2)], { type:'application/json' });
-        const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'tracker-backup.json'; a.click(); URL.revokeObjectURL(u);
-      };
-      if ($('restoreBtn')) $('restoreBtn').onclick = () => { if ($('restoreInput')) $('restoreInput').click(); };
-      if ($('restoreInput')) $('restoreInput').onchange = async e => {
-        const f = e.target.files && e.target.files[0]; if (!f) return;
-        try {
-          const d = JSON.parse(await f.text());
-          if (Array.isArray(d.sched)) wr(K.s, d.sched);
-          if (Array.isArray(d.tasks)) wr(K.t, d.tasks);
-          if (Array.isArray(d.games)) wr(K.g, d.games);
-          if (d.prayersDone && typeof d.prayersDone === 'object') wr(PK.done, d.prayersDone);
-          if (d.profile && typeof d.profile === 'object') { profile = { ...profile, ...d.profile }; wr(K.prof, profile); renderProfileUI(); }
-          rList(K.s,'schedList','schedCount',true); rList(K.t,'tasksList','tasksCount',false); rGames(); renderPrayerList();
-        } catch {}
-        e.target.value = '';
+      if($('backupBtn')) $('backupBtn').onclick=()=>{ const blob=new Blob([JSON.stringify({sched:rd(K.s,[]),tasks:rd(K.t,[]),games:rd(K.g,[]),quran:qState,prayersDone:rd(PK.done,{}),profile,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'}); const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='tracker-backup.json';a.click();URL.revokeObjectURL(u); };
+      if($('restoreBtn')) $('restoreBtn').onclick=()=>{ if($('restoreInput')) $('restoreInput').click(); };
+      if($('restoreInput')) $('restoreInput').onchange=async e=>{
+        const f=e.target.files&&e.target.files[0]; if(!f) return;
+        try{
+          const d=JSON.parse(await f.text());
+          if(Array.isArray(d.sched)) wr(K.s,d.sched); if(Array.isArray(d.tasks)) wr(K.t,d.tasks); if(Array.isArray(d.games)) wr(K.g,d.games);
+          if(d.quran && typeof d.quran==='object'){ qState={...qState,...d.quran}; wr(K.q,qState); }
+          if(d.prayersDone && typeof d.prayersDone==='object') wr(PK.done,d.prayersDone);
+          if(d.profile && typeof d.profile==='object'){ profile={...profile,...d.profile}; wr(K.prof,profile); renderProfileUI(); }
+          rList(K.s,'schedList','schedCount',true); rList(K.t,'tasksList','tasksCount',false); rGames(); renderQuran(); renderPrayerList();
+        }catch{} e.target.value='';
       };
 
-      if ($('profileOpenBtn')) $('profileOpenBtn').onclick = () => {
-        draftAvatar = profile.avatar || '';
-        if ($('profileNameInput')) $('profileNameInput').value = profile.name || 'مستخدم';
-        if ($('profileMsg')) $('profileMsg').textContent = '';
-        renderAvatarBox($('profilePreview'), draftAvatar);
-        if ($('profileModal')) $('profileModal').classList.remove('hidden');
+      if($('profileOpenBtn')) $('profileOpenBtn').onclick=()=>{ draftAvatar=profile.avatar||''; if($('profileNameInput')) $('profileNameInput').value=profile.name||'مستخدم'; if($('profileMsg')) $('profileMsg').textContent=''; renderAvatarBox($('profilePreview'),draftAvatar); if($('profileModal')) $('profileModal').classList.remove('hidden'); };
+      if($('closeProfileBtn')) $('closeProfileBtn').onclick=()=>{ if($('profileModal')) $('profileModal').classList.add('hidden'); };
+      if($('pickAvatarBtn')) $('pickAvatarBtn').onclick=()=>{ if($('avatarInput')) $('avatarInput').click(); };
+      if($('avatarInput')) $('avatarInput').onchange=e=>{
+        const file=e.target.files&&e.target.files[0]; if(!file) return;
+        const reader=new FileReader(); reader.onload=()=>{ const img=new Image(); img.onload=()=>{ const canvas=document.createElement('canvas'); canvas.width=160; canvas.height=160; const ctx=canvas.getContext('2d'); const minSide=Math.min(img.width,img.height); ctx.drawImage(img,(img.width-minSide)/2,(img.height-minSide)/2,minSide,minSide,0,0,160,160); draftAvatar=canvas.toDataURL('image/jpeg',0.82); renderAvatarBox($('profilePreview'),draftAvatar); }; img.src=String(reader.result||''); }; reader.readAsDataURL(file); e.target.value='';
       };
-      if ($('closeProfileBtn')) $('closeProfileBtn').onclick = () => { if ($('profileModal')) $('profileModal').classList.add('hidden'); };
-      if ($('pickAvatarBtn')) $('pickAvatarBtn').onclick = () => { if ($('avatarInput')) $('avatarInput').click(); };
-      if ($('avatarInput')) $('avatarInput').onchange = (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const size = 160;
-            canvas.width = size; canvas.height = size;
-            const ctx = canvas.getContext('2d');
-            const minSide = Math.min(img.width, img.height);
-            const sx = (img.width - minSide) / 2, sy = (img.height - minSide) / 2;
-            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-            draftAvatar = canvas.toDataURL('image/jpeg', 0.82);
-            renderAvatarBox($('profilePreview'), draftAvatar);
-          };
-          img.src = String(reader.result || '');
-        };
-        reader.readAsDataURL(file);
-        e.target.value = '';
-      };
-      if ($('clearAvatarBtn')) $('clearAvatarBtn').onclick = () => {
-        draftAvatar = '';
-        renderAvatarBox($('profilePreview'), '');
-      };
-      if ($('profileForm')) $('profileForm').onsubmit = (e) => {
-        e.preventDefault();
-        profile = {
-          name: ($('profileNameInput').value || '').trim() || 'مستخدم',
-          avatar: draftAvatar || ''
-        };
-        wr(K.prof, profile);
-        renderProfileUI();
-        if ($('profileMsg')) $('profileMsg').textContent = 'تم الحفظ.';
-        setTimeout(() => { if ($('profileModal')) $('profileModal').classList.add('hidden'); }, 350);
-      };
+      if($('clearAvatarBtn')) $('clearAvatarBtn').onclick=()=>{ draftAvatar=''; renderAvatarBox($('profilePreview'),''); };
+      if($('profileForm')) $('profileForm').onsubmit=e=>{ e.preventDefault(); profile={name:($('profileNameInput').value||'').trim()||'مستخدم',avatar:draftAvatar||''}; wr(K.prof,profile); renderProfileUI(); if($('profileMsg')) $('profileMsg').textContent='تم الحفظ.'; setTimeout(()=>{if($('profileModal')) $('profileModal').classList.add('hidden');},350); };
 
       profile = { ...profile, ...rd(K.prof, {}) };
       notifyOn = Boolean(rd(K.n, false));
       dhikrIdx = Number(rd(K.d, Math.floor(Math.random() * DHIKR.length))) || 0;
       prayerCity = rd(PK.city, 'Menofia') || 'Menofia';
+      qState = { ...qState, ...rd(K.q, {}) };
       if ($('prayerCity')) $('prayerCity').value = prayerCity;
 
-      setTh(rd(K.th, 'dark'));
-      renderProfileUI();
-      syncNotify();
-      applySec(rd(K.sec, 'all'));
-      renderDhikr();
-      rDays(); rList(K.s,'schedList','schedCount',true); rList(K.t,'tasksList','tasksCount',false); rGames();
-      loadPrayers(false);
-      tick(); checkDue(); checkPrayerAdhan();
-      setInterval(tick, 1000);
-      setInterval(() => { checkDue(); checkPrayerAdhan(); }, 30000);
-      setInterval(() => loadPrayers(false), 3600000);
+      setTh(rd(K.th, 'dark')); renderProfileUI(); syncNotify(); applySec(rd(K.sec, 'all'));
+      renderDhikr(); rDays(); rList(K.s,'schedList','schedCount',true); rList(K.t,'tasksList','tasksCount',false); rGames(); renderQuran();
+      loadPrayers(false); tick(); checkDue(); checkPrayerAdhan();
+      setInterval(tick, 1000); setInterval(() => { checkDue(); checkPrayerAdhan(); }, 30000); setInterval(() => loadPrayers(false), 3600000);
     })();
   </script>
 </body>
