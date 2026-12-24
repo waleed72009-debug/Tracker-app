@@ -19,10 +19,11 @@
     body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
-      position: sticky; top: 0; z-index: 20;
+      padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20; flex-wrap: wrap;
     }
     .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .brand { font-weight: 800; font-size: 20px; letter-spacing: 1px; }
     .clock-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; direction: ltr; }
     .clock-pill {
@@ -31,8 +32,19 @@
     }
     .icon-btn {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 9px; padding: 7px 11px; cursor: pointer; font-size: 15px;
+      border-radius: 9px; padding: 7px 11px; cursor: pointer; font-size: 13px; font-weight: 700;
     }
+    .profile-btn {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 999px; padding: 4px 10px 4px 6px; cursor: pointer; font-size: 13px; font-weight: 700;
+    }
+    .profile-avatar {
+      width: 30px; height: 30px; border-radius: 50%; object-fit: cover;
+      background: var(--panel); border: 1px solid var(--border);
+      display: grid; place-items: center; font-size: 14px; overflow: hidden; flex-shrink: 0;
+    }
+    .profile-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .layout { display: flex; min-height: calc(100vh - 58px); }
     .sidebar {
       width: 245px; background: var(--panel); border-left: 1px solid var(--border);
@@ -122,20 +134,31 @@
     .bar-fill.completed { background: #22c55e; }
     .pct-slider { width: 200px; padding: 0; accent-color: #38bdf8; cursor: pointer; }
 
-    .auth-overlay {
-      position: fixed; inset: 0; background: rgba(4, 15, 26, 0.9);
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(4, 15, 26, 0.78);
       display: grid; place-items: center; z-index: 50; padding: 16px;
     }
-    .auth-overlay.hidden { display: none; }
-    .auth-card {
-      width: 100%; max-width: 400px; background: var(--panel);
-      border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+    .modal-overlay.hidden { display: none; }
+    .modal-card {
+      width: 100%; max-width: 410px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 16px; padding: 20px;
     }
-    .auth-card h2 { margin: 0 0 6px; font-size: 20px; }
-    .auth-card p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
-    .auth-field { width: 100%; margin-bottom: 10px; }
-    .auth-actions { display: flex; gap: 8px; margin-top: 8px; }
-    .auth-msg { margin-top: 10px; font-size: 12px; color: var(--accent); min-height: 18px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .modal-head h2 { margin: 0; font-size: 18px; }
+    .modal-sub { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+    .modal-field { width: 100%; margin-bottom: 10px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .modal-msg { margin-top: 10px; font-size: 12px; color: var(--accent); min-height: 18px; }
+    .profile-preview-wrap {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    }
+    .profile-preview {
+      width: 60px; height: 60px; border-radius: 50%; object-fit: cover;
+      background: var(--panel); border: 1px solid var(--border);
+      display: grid; place-items: center; font-size: 24px; overflow: hidden; flex-shrink: 0;
+    }
+    .profile-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .user-chip { font-size: 12px; color: var(--muted); margin-bottom: 8px; word-break: break-all; }
 
     @media (max-width: 900px) {
@@ -145,19 +168,51 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head><body>
-  <div class="auth-overlay" id="authOverlay">
-    <div class="auth-card">
-      <h2>تسجيل الدخول إلى TRACKER</h2>
-      <p>سجّل دخولك مرة واحدة على هذا الجهاز لحفظ بياناتك في قاعدة البيانات.</p>
+  <!-- نافذة تسجيل الدخول / حساب جديد (تفتح عند الضغط من الشريط العلوي فقط) -->
+  <div class="modal-overlay hidden" id="authModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>الحساب السحابي</h2>
+        <button type="button" class="icon-btn" id="closeAuthBtn">✕</button>
+      </div>
+      <p class="modal-sub">اختياري: سجّل دخولك لمزامنة بياناتك مع Supabase، أو استخدم البرنامج مباشرة بدون حساب.</p>
       <form id="authForm">
-        <input class="auth-field" type="email" id="authEmail" placeholder="البريد الإلكتروني" required />
-        <input class="auth-field" type="password" id="authPassword" placeholder="كلمة المرور (6 أحرف فأكثر)" minlength="6" required />
-        <div class="auth-actions">
+        <input class="modal-field" type="email" id="authEmail" placeholder="البريد الإلكتروني" required />
+        <input class="modal-field" type="password" id="authPassword" placeholder="كلمة المرور (6 أحرف فأكثر)" minlength="6" required />
+        <div class="modal-actions">
           <button type="submit" class="btn-primary" id="loginBtn" style="flex:1">تسجيل الدخول</button>
           <button type="button" class="icon-btn" id="signupBtn" style="flex:1">حساب جديد</button>
         </div>
       </form>
-      <div class="auth-msg" id="authMsg"></div>
+      <div class="modal-msg" id="authMsg"></div>
+    </div>
+  </div>
+
+  <!-- نافذة تعديل الاسم والصورة الشخصية -->
+  <div class="modal-overlay hidden" id="profileModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>الملف الشخصي</h2>
+        <button type="button" class="icon-btn" id="closeProfileBtn">✕</button>
+      </div>
+      <div class="profile-preview-wrap">
+        <div class="profile-preview" id="profilePreview">👤</div>
+        <div style="flex:1">
+          <div style="font-size:13px; font-weight:700; margin-bottom:6px;">صورة المستخدم</div>
+          <div class="modal-actions" style="margin-top:0">
+            <button type="button" class="mini-btn" id="pickAvatarBtn">اختيار صورة</button>
+            <button type="button" class="mini-btn" id="clearAvatarBtn">إزالة الصورة</button>
+          </div>
+          <input type="file" id="avatarInput" accept="image/*" style="display:none" />
+        </div>
+      </div>
+      <form id="profileForm">
+        <input class="modal-field" type="text" id="profileNameInput" placeholder="اكتب اسم المستخدم..." maxlength="40" required />
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary" style="flex:1">حفظ الاسم والصورة</button>
+        </div>
+      </form>
+      <div class="modal-msg" id="profileMsg"></div>
     </div>
   </div>
 
@@ -170,15 +225,23 @@
         <span class="clock-pill" id="clockDay">---</span>
       </div>
     </div>
-    <button class="icon-btn" id="themeBtn" type="button">☀️</button>
+    <div class="topbar-right">
+      <button class="profile-btn" id="profileOpenBtn" type="button" title="تعديل الاسم والصورة">
+        <span class="profile-avatar" id="topAvatar">👤</span>
+        <span id="topUsername">مستخدم</span>
+      </button>
+      <button class="icon-btn" id="openLoginBtn" type="button">تسجيل الدخول</button>
+      <button class="icon-btn" id="openSignupBtn" type="button">حساب جديد</button>
+      <button class="icon-btn" id="themeBtn" type="button">☀️</button>
+    </div>
   </header>
 
   <div class="layout">
     <aside class="sidebar" id="sidebar">
       <div>
-        <div class="side-title">الحساب</div>
-        <div class="user-chip" id="userEmailLabel">غير مسجل</div>
-        <button class="side-btn" id="logoutBtn" type="button">تسجيل الخروج</button>
+        <div class="side-title">الحساب السحابي</div>
+        <div class="user-chip" id="userEmailLabel">غير مسجل (يعمل محليًا)</div>
+        <button class="side-btn" id="logoutBtn" type="button" style="display:none">تسجيل الخروج</button>
 
         <div class="side-title" style="margin-top:10px;">الأقسام</div>
         <button class="side-btn active" id="navAll" type="button">الكل</button>
@@ -305,7 +368,7 @@
           })
         : null;
 
-      const K = { s:'tr_s', t:'tr_t', g:'tr_g', th:'tr_th', f:'tr_f', n:'tr_n', sec:'tr_sec', d:'tr_d' };
+      const K = { s:'tr_s', t:'tr_t', g:'tr_g', th:'tr_th', f:'tr_f', n:'tr_n', sec:'tr_sec', d:'tr_d', prof:'tr_prof' };
       const PK = { city:'tr_p_city', cache:'tr_p_cache', done:'tr_p_done', fired:'tr_p_fired' };
       const DL = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
       const ED = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -329,9 +392,26 @@
       let days = [6, 2], gf = 'all', notifyOn = false;
       let dhikrIdx = 0, prayerCity = 'Menofia', prayerTimings = null, adhanAudio = null;
       let currentUser = null, syncTimer = null;
+      let profile = { name: 'مستخدم', avatar: '' };
+      let draftAvatar = '';
 
       const rd = (k, d) => { try { const r = localStorage.getItem(k); return r === null ? d : JSON.parse(r); } catch { return d; } };
       const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+      function renderAvatarBox(el, avatarData) {
+        if (!el) return;
+        if (avatarData) {
+          el.innerHTML = `<img src="${avatarData}" alt="avatar" />`;
+        } else {
+          el.textContent = '👤';
+        }
+      }
+
+      function renderProfileUI() {
+        const name = (profile && profile.name) ? profile.name : 'مستخدم';
+        if ($('topUsername')) $('topUsername').textContent = name;
+        renderAvatarBox($('topAvatar'), profile.avatar || '');
+      }
 
       function scheduleCloudSync() {
         if (!sb || !currentUser) return;
@@ -348,7 +428,8 @@
               notifyOn: Boolean(notifyOn),
               section: rd(K.sec, 'all'),
               dhikrIdx,
-              prayerCity
+              prayerCity,
+              profileName: profile.name || 'مستخدم'
             },
             updated_at: new Date().toISOString()
           };
@@ -371,6 +452,11 @@
             if (data.settings.section) applySec(data.settings.section);
             if (typeof data.settings.dhikrIdx === 'number') { dhikrIdx = data.settings.dhikrIdx; wr(K.d, dhikrIdx); renderDhikr(); }
             if (data.settings.prayerCity) { prayerCity = data.settings.prayerCity; wr(PK.city, prayerCity); if ($('prayerCity')) $('prayerCity').value = prayerCity; }
+            if (data.settings.profileName) {
+              profile.name = data.settings.profileName;
+              wr(K.prof, profile);
+              renderProfileUI();
+            }
           }
           rList(K.s,'schedList','schedCount',true);
           rList(K.t,'tasksList','tasksCount',false);
@@ -672,7 +758,7 @@
       if ($('prayerCity')) $('prayerCity').onchange = async e => { prayerCity = e.target.value || 'Menofia'; wr(PK.city, prayerCity); await loadPrayers(true); scheduleCloudSync(); };
 
       if ($('backupBtn')) $('backupBtn').onclick = () => {
-        const blob = new Blob([JSON.stringify({ sched:rd(K.s,[]), tasks:rd(K.t,[]), games:rd(K.g,[]), prayersDone:rd(PK.done,{}), exportedAt:new Date().toISOString() }, null, 2)], { type:'application/json' });
+        const blob = new Blob([JSON.stringify({ sched:rd(K.s,[]), tasks:rd(K.t,[]), games:rd(K.g,[]), prayersDone:rd(PK.done,{}), profile, exportedAt:new Date().toISOString() }, null, 2)], { type:'application/json' });
         const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'tracker-backup.json'; a.click(); URL.revokeObjectURL(u);
       };
       if ($('restoreBtn')) $('restoreBtn').onclick = () => { if ($('restoreInput')) $('restoreInput').click(); };
@@ -684,40 +770,109 @@
           if (Array.isArray(d.tasks)) wr(K.t, d.tasks);
           if (Array.isArray(d.games)) wr(K.g, d.games);
           if (d.prayersDone && typeof d.prayersDone === 'object') wr(PK.done, d.prayersDone);
+          if (d.profile && typeof d.profile === 'object') { profile = { ...profile, ...d.profile }; wr(K.prof, profile); renderProfileUI(); }
           rList(K.s,'schedList','schedCount',true); rList(K.t,'tasksList','tasksCount',false); rGames(); renderPrayerList();
           scheduleCloudSync();
         } catch {}
         e.target.value = '';
       };
 
-      async function initAuth() {
-        if (!sb) {
-          if ($('authMsg')) $('authMsg').textContent = 'أضف بيانات Supabase أولاً لتفعيل الحسابات السحابية.';
-          return;
-        }
-        const { data: { session } } = await sb.auth.getSession();
-        currentUser = session ? session.user : null;
-        if ($('authOverlay')) $('authOverlay').classList.toggle('hidden', Boolean(currentUser));
-        if ($('userEmailLabel')) $('userEmailLabel').textContent = currentUser ? currentUser.email : 'غير مسجل';
-        if (currentUser) await pullCloudData(currentUser.id);
+      function openAuthModal(focusSignup = false) {
+        if ($('authMsg')) $('authMsg').textContent = '';
+        if ($('authModal')) $('authModal').classList.remove('hidden');
+        if (focusSignup && $('authEmail')) $('authEmail').focus();
+      }
+      if ($('openLoginBtn')) $('openLoginBtn').onclick = () => openAuthModal(false);
+      if ($('openSignupBtn')) $('openSignupBtn').onclick = () => openAuthModal(true);
+      if ($('closeAuthBtn')) $('closeAuthBtn').onclick = () => { if ($('authModal')) $('authModal').classList.add('hidden'); };
 
-        sb.auth.onAuthStateChange(async (_ev, sess) => {
-          currentUser = sess ? sess.user : null;
-          if ($('authOverlay')) $('authOverlay').classList.toggle('hidden', Boolean(currentUser));
-          if ($('userEmailLabel')) $('userEmailLabel').textContent = currentUser ? currentUser.email : 'غير مسجل';
+      if ($('profileOpenBtn')) $('profileOpenBtn').onclick = () => {
+        draftAvatar = profile.avatar || '';
+        if ($('profileNameInput')) $('profileNameInput').value = profile.name || 'مستخدم';
+        if ($('profileMsg')) $('profileMsg').textContent = '';
+        renderAvatarBox($('profilePreview'), draftAvatar);
+        if ($('profileModal')) $('profileModal').classList.remove('hidden');
+      };
+      if ($('closeProfileBtn')) $('closeProfileBtn').onclick = () => { if ($('profileModal')) $('profileModal').classList.add('hidden'); };
+      if ($('pickAvatarBtn')) $('pickAvatarBtn').onclick = () => { if ($('avatarInput')) $('avatarInput').click(); };
+      if ($('avatarInput')) $('avatarInput').onchange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const size = 160;
+            canvas.width = size; canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2, sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            draftAvatar = canvas.toDataURL('image/jpeg', 0.82);
+            renderAvatarBox($('profilePreview'), draftAvatar);
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      };
+      if ($('clearAvatarBtn')) $('clearAvatarBtn').onclick = () => {
+        draftAvatar = '';
+        renderAvatarBox($('profilePreview'), '');
+      };
+      if ($('profileForm')) $('profileForm').onsubmit = (e) => {
+        e.preventDefault();
+        profile = {
+          name: ($('profileNameInput').value || '').trim() || 'مستخدم',
+          avatar: draftAvatar || ''
+        };
+        wr(K.prof, profile);
+        renderProfileUI();
+        scheduleCloudSync();
+        if ($('profileMsg')) $('profileMsg').textContent = 'تم الحفظ.';
+        setTimeout(() => { if ($('profileModal')) $('profileModal').classList.add('hidden'); }, 350);
+      };
+
+      function syncAuthUI() {
+        const logged = Boolean(currentUser);
+        if ($('userEmailLabel')) $('userEmailLabel').textContent = logged ? currentUser.email : 'غير مسجل (يعمل محليًا)';
+        if ($('logoutBtn')) $('logoutBtn').style.display = logged ? 'block' : 'none';
+        if ($('openLoginBtn')) $('openLoginBtn').style.display = logged ? 'none' : 'inline-block';
+        if ($('openSignupBtn')) $('openSignupBtn').style.display = logged ? 'none' : 'inline-block';
+        if (logged && $('authModal')) $('authModal').classList.add('hidden');
+      }
+
+      async function initAuth() {
+        syncAuthUI();
+        if (!sb) return;
+        try {
+          const { data: { session } } = await sb.auth.getSession();
+          currentUser = session ? session.user : null;
+          syncAuthUI();
           if (currentUser) await pullCloudData(currentUser.id);
-        });
+
+          sb.auth.onAuthStateChange(async (_ev, sess) => {
+            currentUser = sess ? sess.user : null;
+            syncAuthUI();
+            if (currentUser) await pullCloudData(currentUser.id);
+          });
+        } catch {}
       }
 
       if ($('authForm')) $('authForm').onsubmit = async (e) => {
         e.preventDefault();
         if (!sb) return;
         if ($('authMsg')) $('authMsg').textContent = 'جارٍ تسجيل الدخول...';
-        const { error } = await sb.auth.signInWithPassword({
-          email: $('authEmail').value.trim(),
-          password: $('authPassword').value
-        });
-        if ($('authMsg')) $('authMsg').textContent = error ? error.message : 'تم الدخول بنجاح.';
+        try {
+          const { error } = await sb.auth.signInWithPassword({
+            email: $('authEmail').value.trim(),
+            password: $('authPassword').value
+          });
+          if ($('authMsg')) $('authMsg').textContent = error ? error.message : 'تم الدخول بنجاح.';
+        } catch {
+          if ($('authMsg')) $('authMsg').textContent = 'تعذر الاتصال بالخادم (تحقق من الإنترنت أو DNS).';
+        }
       };
 
       if ($('signupBtn')) $('signupBtn').onclick = async () => {
@@ -728,20 +883,28 @@
           return;
         }
         if ($('authMsg')) $('authMsg').textContent = 'جارٍ إنشاء الحساب...';
-        const { error } = await sb.auth.signUp({ email, password });
-        if ($('authMsg')) $('authMsg').textContent = error ? error.message : 'تم إنشاء الحساب، سجّل الدخول الآن.';
+        try {
+          const { error } = await sb.auth.signUp({ email, password });
+          if ($('authMsg')) $('authMsg').textContent = error ? error.message : 'تم إنشاء الحساب، سجّل الدخول الآن.';
+        } catch {
+          if ($('authMsg')) $('authMsg').textContent = 'تعذر الاتصال بالخادم (تحقق من الإنترنت أو DNS).';
+        }
       };
 
       if ($('logoutBtn')) $('logoutBtn').onclick = async () => {
-        if (sb) await sb.auth.signOut();
+        if (sb) { try { await sb.auth.signOut(); } catch {} }
+        currentUser = null;
+        syncAuthUI();
       };
 
+      profile = { ...profile, ...rd(K.prof, {}) };
       notifyOn = Boolean(rd(K.n, false));
       dhikrIdx = Number(rd(K.d, Math.floor(Math.random() * DHIKR.length))) || 0;
       prayerCity = rd(PK.city, 'Menofia') || 'Menofia';
       if ($('prayerCity')) $('prayerCity').value = prayerCity;
 
       setTh(rd(K.th, 'dark'));
+      renderProfileUI();
       syncNotify();
       applySec(rd(K.sec, 'all'));
       renderDhikr();
