@@ -69,6 +69,12 @@
     }
     .notify-box.on { background: var(--ok); color: #fff; border-color: var(--ok); }
     .main { flex: 1; padding: 18px; max-width: 1320px; width: 100%; margin: 0 auto; }
+    .soft-notify-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; font-weight: 700;
+    }
+    .soft-notify-banner.hidden-sec { display: none; }
     .dhikr-banner {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       background: var(--panel); border: 1px solid var(--border); border-right: 4px solid var(--accent);
@@ -145,7 +151,6 @@
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .modal-head h2 { margin: 0; font-size: 18px; }
-    .modal-sub { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
     .modal-field { width: 100%; margin-bottom: 10px; }
     .modal-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .modal-msg { margin-top: 10px; font-size: 12px; color: var(--accent); min-height: 18px; }
@@ -159,36 +164,14 @@
       display: grid; place-items: center; font-size: 24px; overflow: hidden; flex-shrink: 0;
     }
     .profile-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .user-chip { font-size: 12px; color: var(--muted); margin-bottom: 8px; word-break: break-all; }
 
     @media (max-width: 900px) {
       .grid { grid-template-columns: 1fr; }
       .sidebar { position: fixed; right: 0; top: 58px; bottom: 0; z-index: 30; }
     }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head><body>
-  <!-- نافذة تسجيل الدخول / حساب جديد (تفتح عند الضغط من الشريط العلوي فقط) -->
-  <div class="modal-overlay hidden" id="authModal">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h2>الحساب السحابي</h2>
-        <button type="button" class="icon-btn" id="closeAuthBtn">✕</button>
-      </div>
-      <p class="modal-sub">اختياري: سجّل دخولك لمزامنة بياناتك مع Supabase، أو استخدم البرنامج مباشرة بدون حساب.</p>
-      <form id="authForm">
-        <input class="modal-field" type="email" id="authEmail" placeholder="البريد الإلكتروني" required />
-        <input class="modal-field" type="password" id="authPassword" placeholder="كلمة المرور (6 أحرف فأكثر)" minlength="6" required />
-        <div class="modal-actions">
-          <button type="submit" class="btn-primary" id="loginBtn" style="flex:1">تسجيل الدخول</button>
-          <button type="button" class="icon-btn" id="signupBtn" style="flex:1">حساب جديد</button>
-        </div>
-      </form>
-      <div class="modal-msg" id="authMsg"></div>
-    </div>
-  </div>
-
-  <!-- نافذة تعديل الاسم والصورة الشخصية -->
+</head>
+<body>
   <div class="modal-overlay hidden" id="profileModal">
     <div class="modal-card">
       <div class="modal-head">
@@ -230,20 +213,14 @@
         <span class="profile-avatar" id="topAvatar">👤</span>
         <span id="topUsername">مستخدم</span>
       </button>
-      <button class="icon-btn" id="openLoginBtn" type="button">تسجيل الدخول</button>
-      <button class="icon-btn" id="openSignupBtn" type="button">حساب جديد</button>
       <button class="icon-btn" id="themeBtn" type="button">☀️</button>
     </div>
   </header>
 
   <div class="layout">
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar closed" id="sidebar">
       <div>
-        <div class="side-title">الحساب السحابي</div>
-        <div class="user-chip" id="userEmailLabel">غير مسجل (يعمل محليًا)</div>
-        <button class="side-btn" id="logoutBtn" type="button" style="display:none">تسجيل الخروج</button>
-
-        <div class="side-title" style="margin-top:10px;">الأقسام</div>
+        <div class="side-title">الأقسام</div>
         <button class="side-btn active" id="navAll" type="button">الكل</button>
         <button class="side-btn" id="navGoals" type="button">Daily Goals</button>
         <button class="side-btn" id="navTasks" type="button">Tasks</button>
@@ -265,6 +242,11 @@
     </aside>
 
     <main class="main">
+      <div class="soft-notify-banner hidden-sec" id="softNotifyBanner">
+        <span>إشعار: أنت لم تفعل الإشعارات بعد.</span>
+        <button class="btn-primary" id="softEnableNotifyBtn" type="button">تفعيل الإشعارات</button>
+      </div>
+
       <div class="dhikr-banner" id="dhikrBanner">
         <div class="dhikr-text">
           <span class="dhikr-tag">ذكر اليوم</span>
@@ -360,14 +342,6 @@
 
   <script>
     (function () {
-      const SUPABASE_URL = 'https://oppgwizdrngoyzfmvzak.supabase.co';
-      const SUPABASE_ANON_KEY = 'sb_publishable_cM4bdIj-AJtDL6Pe-H8xYA_WIZLhfTT';
-      const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
-        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-          })
-        : null;
-
       const K = { s:'tr_s', t:'tr_t', g:'tr_g', th:'tr_th', f:'tr_f', n:'tr_n', sec:'tr_sec', d:'tr_d', prof:'tr_prof' };
       const PK = { city:'tr_p_city', cache:'tr_p_cache', done:'tr_p_done', fired:'tr_p_fired' };
       const DL = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -391,7 +365,6 @@
 
       let days = [6, 2], gf = 'all', notifyOn = false;
       let dhikrIdx = 0, prayerCity = 'Menofia', prayerTimings = null, adhanAudio = null;
-      let currentUser = null, syncTimer = null;
       let profile = { name: 'مستخدم', avatar: '' };
       let draftAvatar = '';
 
@@ -411,59 +384,6 @@
         const name = (profile && profile.name) ? profile.name : 'مستخدم';
         if ($('topUsername')) $('topUsername').textContent = name;
         renderAvatarBox($('topAvatar'), profile.avatar || '');
-      }
-
-      function scheduleCloudSync() {
-        if (!sb || !currentUser) return;
-        clearTimeout(syncTimer);
-        syncTimer = setTimeout(async () => {
-          const payload = {
-            user_id: currentUser.id,
-            goals: rd(K.s, []),
-            tasks: rd(K.t, []),
-            games: rd(K.g, []),
-            prayers_done: rd(PK.done, {}),
-            settings: {
-              theme: rd(K.th, 'dark'),
-              notifyOn: Boolean(notifyOn),
-              section: rd(K.sec, 'all'),
-              dhikrIdx,
-              prayerCity,
-              profileName: profile.name || 'مستخدم'
-            },
-            updated_at: new Date().toISOString()
-          };
-          try { await sb.from('user_tracker_data').upsert(payload, { onConflict: 'user_id' }); } catch {}
-        }, 600);
-      }
-
-      async function pullCloudData(userId) {
-        if (!sb || !userId) return;
-        try {
-          const { data } = await sb.from('user_tracker_data').select('*').eq('user_id', userId).maybeSingle();
-          if (!data) { scheduleCloudSync(); return; }
-          if (Array.isArray(data.goals)) wr(K.s, data.goals);
-          if (Array.isArray(data.tasks)) wr(K.t, data.tasks);
-          if (Array.isArray(data.games)) wr(K.g, data.games);
-          if (data.prayers_done && typeof data.prayers_done === 'object') wr(PK.done, data.prayers_done);
-          if (data.settings && typeof data.settings === 'object') {
-            if (data.settings.theme) { wr(K.th, data.settings.theme); setTh(data.settings.theme); }
-            if (typeof data.settings.notifyOn === 'boolean') { notifyOn = data.settings.notifyOn; wr(K.n, notifyOn); syncNotify(); }
-            if (data.settings.section) applySec(data.settings.section);
-            if (typeof data.settings.dhikrIdx === 'number') { dhikrIdx = data.settings.dhikrIdx; wr(K.d, dhikrIdx); renderDhikr(); }
-            if (data.settings.prayerCity) { prayerCity = data.settings.prayerCity; wr(PK.city, prayerCity); if ($('prayerCity')) $('prayerCity').value = prayerCity; }
-            if (data.settings.profileName) {
-              profile.name = data.settings.profileName;
-              wr(K.prof, profile);
-              renderProfileUI();
-            }
-          }
-          rList(K.s,'schedList','schedCount',true);
-          rList(K.t,'tasksList','tasksCount',false);
-          rGames();
-          renderPrayerList();
-          loadPrayers(false);
-        } catch {}
       }
 
       function todayKey() {
@@ -539,10 +459,46 @@
       }
 
       function syncNotify() {
+        const hasNotifApi = ('Notification' in window);
+        const permGranted = hasNotifApi && Notification.permission === 'granted';
+        const active = Boolean(notifyOn) || permGranted;
+
         const box = $('notifyCheck');
-        if (!box) return;
-        box.classList.toggle('on', notifyOn);
-        box.textContent = notifyOn ? '✓' : '';
+        if (box) {
+          box.classList.toggle('on', active);
+          box.textContent = active ? '✓' : '';
+        }
+        const banner = $('softNotifyBanner');
+        if (banner) {
+          banner.classList.toggle('hidden-sec', active);
+        }
+      }
+
+      async function enableNotificationsFlow() {
+        if (!('Notification' in window)) {
+          notifyOn = true;
+          wr(K.n, true);
+          syncNotify();
+          return;
+        }
+        let perm = Notification.permission;
+        if (perm === 'default') {
+          try { perm = await Notification.requestPermission(); } catch { perm = 'denied'; }
+        }
+        if (perm === 'granted') {
+          notifyOn = true;
+          wr(K.n, true);
+          syncNotify();
+          try { new Notification('TRACKER', { body: 'تم تفعيل الإشعارات.' }); } catch {}
+        } else if (perm === 'denied') {
+          notifyOn = false;
+          wr(K.n, false);
+          syncNotify();
+        } else {
+          notifyOn = true;
+          wr(K.n, true);
+          syncNotify();
+        }
       }
 
       function applySec(sec) {
@@ -556,7 +512,6 @@
         [['navAll','all'],['navGoals','goals'],['navTasks','tasks'],['navGames','games'],['navPrayer','prayer']].forEach(([id, k]) => {
           if ($(id)) $(id).classList.toggle('active', v === k);
         });
-        scheduleCloudSync();
       }
 
       function renderDhikr() {
@@ -593,12 +548,10 @@
             sq('✓', 'sq-btn check' + (item.done ? ' active' : ''), () => {
               wr(key, rd(key, []).map(x => x.id === item.id ? { ...x, done: !x.done } : x));
               rList(key, listId, cntId, isSched);
-              scheduleCloudSync();
             }),
             sq('✕', 'sq-btn del', () => {
               wr(key, rd(key, []).filter(x => x.id !== item.id));
               rList(key, listId, cntId, isSched);
-              scheduleCloudSync();
             })
           );
           row.append(main, act); el.appendChild(row);
@@ -609,7 +562,6 @@
         const pct = Math.max(0, Math.min(100, Number(val) || 0));
         wr(K.g, rd(K.g, []).map(g => g.id === id ? { ...g, pct, status: pct >= 100 ? 'done' : 'playing' } : g));
         rGames();
-        scheduleCloudSync();
       }
 
       function rGames() {
@@ -643,7 +595,7 @@
           const act = document.createElement('div'); act.className = 'actions';
           act.append(
             sq('✓', 'sq-btn check' + (d ? ' active' : ''), () => setPct(g.id, d ? Math.min(pct, 90) : 100)),
-            sq('✕', 'sq-btn del', () => { wr(K.g, rd(K.g, []).filter(x => x.id !== g.id)); rGames(); scheduleCloudSync(); })
+            sq('✕', 'sq-btn del', () => { wr(K.g, rd(K.g, []).filter(x => x.id !== g.id)); rGames(); })
           );
           row.append(main, act); el.appendChild(row);
         });
@@ -666,7 +618,7 @@
           const act = document.createElement('div'); act.className = 'actions';
           act.append(sq('✓', 'sq-btn check' + (checked ? ' active' : ''), () => {
             const map = rd(PK.done, {}); map[dk] = map[dk] || {}; map[dk][p.key] = !map[dk][p.key];
-            wr(PK.done, map); renderPrayerList(); scheduleCloudSync();
+            wr(PK.done, map); renderPrayerList();
           }));
           row.append(main, act); box.appendChild(row);
         });
@@ -731,31 +683,38 @@
         document.body.classList.toggle('light', mode === 'light');
         if ($('themeBtn')) $('themeBtn').textContent = mode === 'light' ? '🌙' : '☀️';
         wr(K.th, mode);
-        scheduleCloudSync();
       }
 
-      if ($('schedForm')) $('schedForm').onsubmit = e => { e.preventDefault(); const arr = rd(K.s, []); arr.push({ id:String(Date.now()+Math.random()), name:$('schedName').value.trim(), time:$('schedTime').value, days:days.slice(), done:false }); wr(K.s, arr); $('schedName').value=''; rList(K.s,'schedList','schedCount',true); scheduleCloudSync(); };
-      if ($('tasksForm')) $('tasksForm').onsubmit = e => { e.preventDefault(); const arr = rd(K.t, []); arr.push({ id:String(Date.now()+Math.random()), name:$('taskName').value.trim(), time:$('taskTime').value, done:false }); wr(K.t, arr); $('taskName').value=''; rList(K.t,'tasksList','tasksCount',false); scheduleCloudSync(); };
-      if ($('gamesForm')) $('gamesForm').onsubmit = e => { e.preventDefault(); const pct = Math.max(0, Math.min(100, Number($('gamePct').value)||0)); const arr = rd(K.g, []); arr.push({ id:String(Date.now()+Math.random()), name:$('gameName').value.trim(), pct, status:pct>=100?'done':$('gameStatus').value }); wr(K.g, arr); $('gameName').value=''; $('gamePct').value='0'; rGames(); scheduleCloudSync(); };
+      if ($('schedForm')) $('schedForm').onsubmit = e => { e.preventDefault(); const arr = rd(K.s, []); arr.push({ id:String(Date.now()+Math.random()), name:$('schedName').value.trim(), time:$('schedTime').value, days:days.slice(), done:false }); wr(K.s, arr); $('schedName').value=''; rList(K.s,'schedList','schedCount',true); };
+      if ($('tasksForm')) $('tasksForm').onsubmit = e => { e.preventDefault(); const arr = rd(K.t, []); arr.push({ id:String(Date.now()+Math.random()), name:$('taskName').value.trim(), time:$('taskTime').value, done:false }); wr(K.t, arr); $('taskName').value=''; rList(K.t,'tasksList','tasksCount',false); };
+      if ($('gamesForm')) $('gamesForm').onsubmit = e => { e.preventDefault(); const pct = Math.max(0, Math.min(100, Number($('gamePct').value)||0)); const arr = rd(K.g, []); arr.push({ id:String(Date.now()+Math.random()), name:$('gameName').value.trim(), pct, status:pct>=100?'done':$('gameStatus').value }); wr(K.g, arr); $('gameName').value=''; $('gamePct').value='0'; rGames(); };
 
       document.querySelectorAll('.filter-btn').forEach(b => b.onclick = () => { document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); gf = b.dataset.filter; rGames(); });
       if ($('menuBtn')) $('menuBtn').onclick = () => { if ($('sidebar')) $('sidebar').classList.toggle('closed'); };
       if ($('themeBtn')) $('themeBtn').onclick = () => setTh(document.body.classList.contains('light') ? 'dark' : 'light');
+
       if ($('notifyToggle')) $('notifyToggle').onclick = async () => {
-        const next = !notifyOn;
-        if (next && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
-        notifyOn = next; wr(K.n, notifyOn); syncNotify(); scheduleCloudSync();
+        const permGranted = ('Notification' in window) && Notification.permission === 'granted';
+        if (notifyOn || permGranted) {
+          notifyOn = false;
+          wr(K.n, false);
+          syncNotify();
+        } else {
+          await enableNotificationsFlow();
+        }
       };
+      if ($('softEnableNotifyBtn')) $('softEnableNotifyBtn').onclick = enableNotificationsFlow;
+
       if ($('navAll')) $('navAll').onclick = () => applySec('all');
       if ($('navGoals')) $('navGoals').onclick = () => applySec('goals');
       if ($('navTasks')) $('navTasks').onclick = () => applySec('tasks');
       if ($('navGames')) $('navGames').onclick = () => applySec('games');
       if ($('navPrayer')) $('navPrayer').onclick = () => applySec('prayer');
 
-      if ($('nextDhikrBtn')) $('nextDhikrBtn').onclick = () => { dhikrIdx = (dhikrIdx + 1) % DHIKR.length; wr(K.d, dhikrIdx); renderDhikr(); scheduleCloudSync(); };
+      if ($('nextDhikrBtn')) $('nextDhikrBtn').onclick = () => { dhikrIdx = (dhikrIdx + 1) % DHIKR.length; wr(K.d, dhikrIdx); renderDhikr(); };
       if ($('hideDhikrBtn')) $('hideDhikrBtn').onclick = () => { if ($('dhikrBanner')) $('dhikrBanner').classList.add('hidden-sec'); };
 
-      if ($('prayerCity')) $('prayerCity').onchange = async e => { prayerCity = e.target.value || 'Menofia'; wr(PK.city, prayerCity); await loadPrayers(true); scheduleCloudSync(); };
+      if ($('prayerCity')) $('prayerCity').onchange = async e => { prayerCity = e.target.value || 'Menofia'; wr(PK.city, prayerCity); await loadPrayers(true); };
 
       if ($('backupBtn')) $('backupBtn').onclick = () => {
         const blob = new Blob([JSON.stringify({ sched:rd(K.s,[]), tasks:rd(K.t,[]), games:rd(K.g,[]), prayersDone:rd(PK.done,{}), profile, exportedAt:new Date().toISOString() }, null, 2)], { type:'application/json' });
@@ -772,19 +731,9 @@
           if (d.prayersDone && typeof d.prayersDone === 'object') wr(PK.done, d.prayersDone);
           if (d.profile && typeof d.profile === 'object') { profile = { ...profile, ...d.profile }; wr(K.prof, profile); renderProfileUI(); }
           rList(K.s,'schedList','schedCount',true); rList(K.t,'tasksList','tasksCount',false); rGames(); renderPrayerList();
-          scheduleCloudSync();
         } catch {}
         e.target.value = '';
       };
-
-      function openAuthModal(focusSignup = false) {
-        if ($('authMsg')) $('authMsg').textContent = '';
-        if ($('authModal')) $('authModal').classList.remove('hidden');
-        if (focusSignup && $('authEmail')) $('authEmail').focus();
-      }
-      if ($('openLoginBtn')) $('openLoginBtn').onclick = () => openAuthModal(false);
-      if ($('openSignupBtn')) $('openSignupBtn').onclick = () => openAuthModal(true);
-      if ($('closeAuthBtn')) $('closeAuthBtn').onclick = () => { if ($('authModal')) $('authModal').classList.add('hidden'); };
 
       if ($('profileOpenBtn')) $('profileOpenBtn').onclick = () => {
         draftAvatar = profile.avatar || '';
@@ -829,72 +778,8 @@
         };
         wr(K.prof, profile);
         renderProfileUI();
-        scheduleCloudSync();
         if ($('profileMsg')) $('profileMsg').textContent = 'تم الحفظ.';
         setTimeout(() => { if ($('profileModal')) $('profileModal').classList.add('hidden'); }, 350);
-      };
-
-      function syncAuthUI() {
-        const logged = Boolean(currentUser);
-        if ($('userEmailLabel')) $('userEmailLabel').textContent = logged ? currentUser.email : 'غير مسجل (يعمل محليًا)';
-        if ($('logoutBtn')) $('logoutBtn').style.display = logged ? 'block' : 'none';
-        if ($('openLoginBtn')) $('openLoginBtn').style.display = logged ? 'none' : 'inline-block';
-        if ($('openSignupBtn')) $('openSignupBtn').style.display = logged ? 'none' : 'inline-block';
-        if (logged && $('authModal')) $('authModal').classList.add('hidden');
-      }
-
-      async function initAuth() {
-        syncAuthUI();
-        if (!sb) return;
-        try {
-          const { data: { session } } = await sb.auth.getSession();
-          currentUser = session ? session.user : null;
-          syncAuthUI();
-          if (currentUser) await pullCloudData(currentUser.id);
-
-          sb.auth.onAuthStateChange(async (_ev, sess) => {
-            currentUser = sess ? sess.user : null;
-            syncAuthUI();
-            if (currentUser) await pullCloudData(currentUser.id);
-          });
-        } catch {}
-      }
-
-      if ($('authForm')) $('authForm').onsubmit = async (e) => {
-        e.preventDefault();
-        if (!sb) return;
-        if ($('authMsg')) $('authMsg').textContent = 'جارٍ تسجيل الدخول...';
-        try {
-          const { error } = await sb.auth.signInWithPassword({
-            email: $('authEmail').value.trim(),
-            password: $('authPassword').value
-          });
-          if ($('authMsg')) $('authMsg').textContent = error ? error.message : 'تم الدخول بنجاح.';
-        } catch {
-          if ($('authMsg')) $('authMsg').textContent = 'تعذر الاتصال بالخادم (تحقق من الإنترنت أو DNS).';
-        }
-      };
-
-      if ($('signupBtn')) $('signupBtn').onclick = async () => {
-        if (!sb) return;
-        const email = $('authEmail').value.trim(), password = $('authPassword').value;
-        if (!email || password.length < 6) {
-          if ($('authMsg')) $('authMsg').textContent = 'اكتب بريدًا صحيحًا وكلمة مرور 6 أحرف فأكثر.';
-          return;
-        }
-        if ($('authMsg')) $('authMsg').textContent = 'جارٍ إنشاء الحساب...';
-        try {
-          const { error } = await sb.auth.signUp({ email, password });
-          if ($('authMsg')) $('authMsg').textContent = error ? error.message : 'تم إنشاء الحساب، سجّل الدخول الآن.';
-        } catch {
-          if ($('authMsg')) $('authMsg').textContent = 'تعذر الاتصال بالخادم (تحقق من الإنترنت أو DNS).';
-        }
-      };
-
-      if ($('logoutBtn')) $('logoutBtn').onclick = async () => {
-        if (sb) { try { await sb.auth.signOut(); } catch {} }
-        currentUser = null;
-        syncAuthUI();
       };
 
       profile = { ...profile, ...rd(K.prof, {}) };
@@ -911,7 +796,6 @@
       rDays(); rList(K.s,'schedList','schedCount',true); rList(K.t,'tasksList','tasksCount',false); rGames();
       loadPrayers(false);
       tick(); checkDue(); checkPrayerAdhan();
-      initAuth();
       setInterval(tick, 1000);
       setInterval(() => { checkDue(); checkPrayerAdhan(); }, 30000);
       setInterval(() => loadPrayers(false), 3600000);
