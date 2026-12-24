@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRACKER</title>
+  <style>
+    :root {
+      --bg: #071b2d; --panel: #0e2a42; --panel-2: #153856;
+      --text: #eef6ff; --muted: #93b4cf; --accent: #38bdf8;
+      --ok: #22c55e; --danger: #ef4444; --border: rgba(148, 197, 233, 0.2);
+    }
+    body.light {
+      --bg: #eef4f9; --panel: #ffffff; --panel-2: #f4f8fb;
+      --text: #0f2438; --muted: #526c82; --accent: #0284c7;
+      --ok: #16a34a; --danger: #dc2626; --border: rgba(15, 36, 56, 0.14);
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 20px; letter-spacing: 1px; }
+    .clock-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; direction: ltr; }
+    .clock-pill {
+      background: var(--panel-2); border: 1px solid var(--border); padding: 5px 10px;
+      border-radius: 8px; color: var(--text); font-weight: 700; font-family: Consolas, monospace;
+    }
+    .icon-btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; padding: 7px 11px; cursor: pointer; font-size: 15px;
+    }
+    .layout { display: flex; min-height: calc(100vh - 58px); }
+    .sidebar {
+      width: 245px; background: var(--panel); border-left: 1px solid var(--border);
+      padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .sidebar.closed { display: none; }
+    .side-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .side-btn {
+      width: 100%; text-align: right; background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      margin-bottom: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    .side-btn.active { background: var(--accent); color: #062135; border-color: transparent; font-weight: 800; }
+    .notify-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; cursor: pointer; font-size: 13px; font-weight: 700;
+    }
+    .notify-box {
+      width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border);
+      display: grid; place-items: center; font-weight: 900; font-size: 13px;
+    }
+    .notify-box.on { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .main { flex: 1; padding: 18px; max-width: 1320px; width: 100%; margin: 0 auto; }
+    .dhikr-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--panel); border: 1px solid var(--border); border-right: 4px solid var(--accent);
+      border-radius: 12px; padding: 11px 14px; margin-bottom: 16px;
+    }
+    .dhikr-banner.hidden-sec { display: none; }
+    .dhikr-text { font-size: 14px; font-weight: 700; line-height: 1.6; }
+    .dhikr-tag { font-size: 11px; color: var(--muted); font-weight: 800; margin-left: 8px; }
+    .dhikr-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .mini-btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer; font-weight: 700;
+    }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .card.hidden-sec { display: none; }
+    .card.solo { grid-column: 1 / -1; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .card-title { margin: 0; font-size: 18px; font-weight: 800; }
+    .counter { font-size: 12px; color: var(--muted); background: var(--panel-2); padding: 4px 9px; border-radius: 999px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    input, select {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; padding: 9px 11px; font-size: 13px; outline: none;
+    }
+    input[type="text"] { flex: 1; min-width: 160px; }
+    input[type="number"] { width: 82px; }
+    .btn-primary {
+      background: var(--accent); color: #062135; border: none;
+      border-radius: 9px; padding: 9px 14px; font-weight: 700; cursor: pointer;
+    }
+    .days { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .day-chip {
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+      border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer;
+    }
+    .day-chip.active { background: var(--accent); color: #062135; border-color: transparent; font-weight: 700; }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .item-main { flex: 1; min-width: 0; }
+    .item-title { font-weight: 700; font-size: 14px; }
+    .item-title.done { text-decoration: line-through; opacity: 0.65; }
+    .item-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .sq-btn {
+      width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--border);
+      background: transparent; color: var(--text); font-weight: 800; cursor: pointer;
+    }
+    .sq-btn.check.active { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .sq-btn.del { color: var(--danger); border-color: rgba(239, 68, 68, 0.45); }
+    .filters { display: flex; gap: 6px; margin-bottom: 10px; }
+    .filter-btn {
+      background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+    }
+    .filter-btn.active { background: var(--accent); color: #062135; font-weight: 700; border-color: transparent; }
+    .bar-controls { display: flex; align-items: center; gap: 12px; margin-top: 7px; }
+    .bar-wrap { flex: 1; height: 12px; background: rgba(148, 163, 184, 0.22); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: #38bdf8; transition: width 0.15s ease, background-color 0.2s ease; }
+    .bar-fill.completed { background: #22c55e; }
+    .pct-slider { width: 200px; padding: 0; accent-color: #38bdf8; cursor: pointer; }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; right: 0; top: 58px; bottom: 0; z-index: 30; }
+    }
+  </style>
+</head><body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" id="menuBtn" type="button">☰</button>
+      <div class="brand">TRACKER</div>
+      <div class="clock-wrap">
+        <span class="clock-pill" id="clock12">--:-- --</span>
+        <span class="clock-pill" id="clockDay">---</span>
+      </div>
+    </div>
+    <button class="icon-btn" id="themeBtn" type="button">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="side-title">الأقسام</div>
+        <button class="side-btn active" id="navAll" type="button">الكل</button>
+        <button class="side-btn" id="navGoals" type="button">Daily Goals</button>
+        <button class="side-btn" id="navTasks" type="button">Tasks</button>
+        <button class="side-btn" id="navGames" type="button">Games</button>
+        <button class="side-btn" id="navPrayer" type="button">الصلاة</button>
+
+        <div class="side-title" style="margin-top:14px;">الإشعارات</div>
+        <div class="notify-row" id="notifyToggle" role="button" tabindex="0">
+          <span>الإشعارات</span>
+          <span class="notify-box on" id="notifyCheck">✓</span>
+        </div>
+      </div>
+      <div>
+        <div class="side-title">البيانات المحلية</div>
+        <button class="side-btn" id="backupBtn" type="button">النسخة الاحتياطي</button>
+        <button class="side-btn" id="restoreBtn" type="button">استرداد النسخة الاحتياطي</button>
+        <input type="file" id="restoreInput" accept="application/json" style="display:none" />
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="dhikr-banner" id="dhikrBanner">
+        <div class="dhikr-text">
+          <span class="dhikr-tag">ذكر اليوم</span>
+          <span id="dhikrText">سبحان الله وبحمده، سبحان الله العظيم</span>
+        </div>
+        <div class="dhikr-actions">
+          <button class="mini-btn" id="nextDhikrBtn" type="button">ذكر آخر</button>
+          <button class="mini-btn" id="hideDhikrBtn" type="button">✕</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <section class="card" id="secGoals">
+          <div class="card-header">
+            <h2 class="card-title">Daily Goals</h2>
+            <span class="counter" id="schedCount">0</span>
+          </div>
+          <form id="schedForm">
+            <div class="row">
+              <input type="text" id="schedName" placeholder="اكتب الهدف أو الموعد..." required />
+              <input type="time" id="schedTime" required />
+              <button type="submit" class="btn-primary">إضافة</button>
+            </div>
+            <div class="days" id="schedDays"></div>
+          </form>
+          <div class="list" id="schedList"></div>
+        </section>
+
+        <section class="card" id="secTasks">
+          <div class="card-header">
+            <h2 class="card-title">Tasks</h2>
+            <span class="counter" id="tasksCount">0</span>
+          </div>
+          <form id="tasksForm">
+            <div class="row">
+              <input type="text" id="taskName" placeholder="اكتب اسم الـ Task..." required />
+              <input type="time" id="taskTime" required />
+              <button type="submit" class="btn-primary">إضافة</button>
+            </div>
+          </form>
+          <div class="list" id="tasksList"></div>
+        </section>
+
+        <section class="card solo" id="secGames">
+          <div class="card-header">
+            <h2 class="card-title">Games</h2>
+            <span class="counter" id="gamesCount">0 / 0 مكتمل</span>
+          </div>
+          <div class="filters">
+            <button type="button" class="filter-btn active" data-filter="all">الكل</button>
+            <button type="button" class="filter-btn" data-filter="playing">قيد اللعب</button>
+            <button type="button" class="filter-btn" data-filter="done">مكتملة</button>
+          </div>
+          <form id="gamesForm" class="row">
+            <input type="text" id="gameName" placeholder="اسم اللعبة" required />
+            <input type="number" id="gamePct" min="0" max="100" value="0" />
+            <select id="gameStatus">
+              <option value="playing">قيد اللعب</option>
+              <option value="done">مكتملة</option>
+            </select>
+            <button type="submit" class="btn-primary">إضافة</button>
+          </form>
+          <div class="list" id="gamesList"></div>
+        </section>
+
+        <section class="card solo" id="secPrayer">
+          <div class="card-header">
+            <h2 class="card-title">الصلاة</h2>
+            <span class="counter" id="prayerCount">0 / 5</span>
+          </div>
+          <div class="row" style="align-items:center; justify-content:space-between;">
+            <select id="prayerCity" class="side-btn" style="width:auto; margin:0;">
+              <option value="Menofia">المنوفية (مصر)</option>
+              <option value="Cairo">القاهرة (مصر)</option>
+              <option value="Alexandria">الإسكندرية (مصر)</option>
+              <option value="Giza">الجيزة (مصر)</option>
+              <option value="Dakahlia">الدقهلية (مصر)</option>
+              <option value="Sharqia">الشرقية (مصر)</option>
+              <option value="Gharbia">الغربية (مصر)</option>
+              <option value="Qalyubia">القليوبية (مصر)</option>
+              <option value="Beheira">البحيرة (مصر)</option>
+              <option value="Mansoura">المنصورة (مصر)</option>
+              <option value="Luxor">الأقصر (مصر)</option>
+              <option value="Aswan">أسوان (مصر)</option>
+            </select>
+            <span class="item-sub" id="prayerStatus">جارٍ التحميل...</span>
+          </div>
+          <div class="list" id="prayerList"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      const K = { s:'tr_s', t:'tr_t', g:'tr_g', th:'tr_th', f:'tr_f', n:'tr_n', sec:'tr_sec', d:'tr_d' };
+      const PK = { city:'tr_p_city', cache:'tr_p_cache', done:'tr_p_done', fired:'tr_p_fired' };
+      const DL = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+      const ED = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const DHIKR = [
+        'سبحان الله وبحمده، سبحان الله العظيم',
+        'أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه',
+        'لا حول ولا قوة إلا بالله العلي العظيم',
+        'اللهم صل وسلم على نبينا محمد',
+        'لا إله إلا أنت سبحانك إني كنت من الظالمين',
+        'الحمد لله حمدًا كثيرًا طيبًا مباركًا فيه'
+      ];
+      const P_ORDER = [
+        { key:'Fajr', label:'صلاة الفجر' },
+        { key:'Dhuhr', label:'صلاة الظهر' },
+        { key:'Asr', label:'صلاة العصر' },
+        { key:'Maghrib', label:'صلاة المغرب' },
+        { key:'Isha', label:'صلاة العشاء' }
+      ];
+      const $ = (id) => document.getElementById(id);
+
+      let days = [6, 2], gf = 'all', notifyOn = true;
+      let dhikrIdx = 0, prayerCity = 'Menofia', prayerTimings = null, adhanAudio = null;
+
+      const rd = (k, d) => { try { const r = localStorage.getItem(k); return r === null ? d : JSON.parse(r); } catch { return d; } };
+      const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+      function todayKey() {
+        const n = new Date();
+        return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+      }
+
+      function beep() {
+        if (!notifyOn) return;
+        try {
+          const C = window.AudioContext || window.webkitAudioContext, x = new C(), n = x.currentTime;
+          [523, 659, 784].forEach((f, i) => {
+            const o = x.createOscillator(), g = x.createGain();
+            o.frequency.setValueAtTime(f, n + i * 0.18);
+            g.gain.setValueAtTime(0.15, n + i * 0.18);
+            g.gain.exponentialRampToValueAtTime(0.0001, n + i * 0.18 + 0.45);
+            o.connect(g); g.connect(x.destination);
+            o.start(n + i * 0.18); o.stop(n + i * 0.18 + 0.5);
+          });
+        } catch {}
+      }
+
+      function playAdhanFallback() {
+        try {
+          const C = window.AudioContext || window.webkitAudioContext, ctx = new C();
+          const notes = [440, 493.88, 587.33, 659.25, 587.33, 493.88, 440];
+          notes.forEach((freq, i) => {
+            const t = ctx.currentTime + i * 0.55;
+            const osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.exponentialRampToValueAtTime(0.18, t + 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(t); osc.stop(t + 0.52);
+          });
+        } catch {}
+      }
+
+      function playAdhan() {
+        try {
+          if (!adhanAudio) { adhanAudio = new Audio('adhan.mp3'); adhanAudio.preload = 'auto'; }
+          adhanAudio.currentTime = 0;
+          adhanAudio.play().catch(() => playAdhanFallback());
+        } catch { playAdhanFallback(); }
+      }
+
+      async function alertMsg(title) {
+        if (!notifyOn || !title) return;
+        beep();
+        if (window.trackerApp && typeof window.trackerApp.notifyLesson === 'function') {
+          await window.trackerApp.notifyLesson(title);
+        } else if ('Notification' in window) {
+          if (Notification.permission === 'granted') new Notification(title);
+          else if (Notification.permission !== 'denied') {
+            const p = await Notification.requestPermission();
+            if (p === 'granted') new Notification(title);
+          }
+        }
+      }
+
+      function barColor(pct) {
+        if (pct >= 100) return '#22c55e';
+        const t = Math.max(0, Math.min(1, pct / 100));
+        return `hsl(202, ${Math.round(78 + t * 14)}%, ${Math.round(66 - t * 34)}%)`;
+      }
+
+      function sq(txt, cls, fn) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = cls; b.textContent = txt; b.onclick = fn;
+        return b;
+      }
+
+      function syncNotify() {
+        const box = $('notifyCheck');
+        if (!box) return;
+        box.classList.toggle('on', notifyOn);
+        box.textContent = notifyOn ? '✓' : '';
+      }
+
+      function applySec(sec) {
+        const v = ['all','goals','tasks','games','prayer'].includes(sec) ? sec : 'all';
+        wr(K.sec, v);
+        const g = $('secGoals'), t = $('secTasks'), gm = $('secGames'), pr = $('secPrayer');
+        if (g) { g.classList.toggle('hidden-sec', !(v==='all'||v==='goals')); g.classList.toggle('solo', v==='goals'); }
+        if (t) { t.classList.toggle('hidden-sec', !(v==='all'||v==='tasks')); t.classList.toggle('solo', v==='tasks'); }
+        if (gm){ gm.classList.toggle('hidden-sec', !(v==='all'||v==='games')); gm.classList.toggle('solo', v==='all'||v==='games'); }
+        if (pr){ pr.classList.toggle('hidden-sec', !(v==='all'||v==='prayer')); pr.classList.toggle('solo', v==='prayer'); }
+        [['navAll','all'],['navGoals','goals'],['navTasks','tasks'],['navGames','games'],['navPrayer','prayer']].forEach(([id, k]) => {
+          if ($(id)) $(id).classList.toggle('active', v === k);
+        });
+      }
+
+      function renderDhikr() {
+        const el = $('dhikrText');
+        if (el) el.textContent = DHIKR[dhikrIdx % DHIKR.length];
+      }
+
+      function rDays() {
+        const box = $('schedDays'); if (!box) return;
+        box.innerHTML = '';
+        DL.forEach((lbl, i) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'day-chip' + (days.includes(i) ? ' active' : ''); b.textContent = lbl;
+          b.onclick = () => { days = days.includes(i) ? days.filter(x => x !== i) : days.concat(i); rDays(); };
+          box.appendChild(b);
+        });
+      }
+
+      function rList(key, listId, cntId, isSched) {
+        const arr = rd(key, []);
+        if ($(cntId)) $(cntId).textContent = String(arr.length);
+        const el = $(listId); if (!el) return;
+        el.innerHTML = arr.length ? '' : '<div class="item-sub">لا توجد عناصر بعد.</div>';
+        arr.forEach(item => {
+          const row = document.createElement('div'); row.className = 'item';
+          const main = document.createElement('div'); main.className = 'item-main';
+          const title = document.createElement('div'); title.className = 'item-title' + (item.done ? ' done' : ''); title.textContent = item.name;
+          const sub = document.createElement('div'); sub.className = 'item-sub';
+          const dTxt = (item.days && item.days.length) ? item.days.map(i => DL[i]).join('، ') : 'كل يوم';
+          sub.textContent = isSched ? `${item.time} — ${dTxt}` : item.time;
+          main.append(title, sub);
+          const act = document.createElement('div'); act.className = 'actions';
+          act.append(
+            sq('✓', 'sq-btn check' + (item.done ? ' active' : ''), () => {
+              wr(key, rd(key, []).map(x => x.id === item.id ? { ...x, done: !x.done } : x));
+              rList(key, listId, cntId, isSched);
+            }),
+            sq('✕', 'sq-btn del', () => {
+              wr(key, rd(key, []).filter(x => x.id !== item.id));
+              rList(key, listId, cntId, isSched);
+            })
+          );
+          row.append(main, act); el.appendChild(row);
+        });
+      }
+
+      function setPct(id, val) {
+        const pct = Math.max(0, Math.min(100, Number(val) || 0));
+        wr(K.g, rd(K.g, []).map(g => g.id === id ? { ...g, pct, status: pct >= 100 ? 'done' : 'playing' } : g));
+        rGames();
+      }
+
+      function rGames() {
+        const all = rd(K.g, []);
+        const doneCnt = all.filter(g => g.status === 'done' || Number(g.pct) >= 100).length;
+        if ($('gamesCount')) $('gamesCount').textContent = `${doneCnt} / ${all.length} مكتمل`;
+        const arr = all.filter(g => {
+          const d = g.status === 'done' || Number(g.pct) >= 100;
+          return gf === 'playing' ? !d : gf === 'done' ? d : true;
+        });
+        const el = $('gamesList'); if (!el) return;
+        el.innerHTML = arr.length ? '' : '<div class="item-sub">لا توجد ألعاب مطابقة.</div>';
+        arr.forEach(g => {
+          const pct = Math.max(0, Math.min(100, Number(g.pct) || 0)), d = pct >= 100 || g.status === 'done';
+          const row = document.createElement('div'); row.className = 'item';
+          const main = document.createElement('div'); main.className = 'item-main';
+          const title = document.createElement('div'); title.className = 'item-title' + (d ? ' done' : ''); title.textContent = g.name;
+          const sub = document.createElement('div'); sub.className = 'item-sub'; sub.textContent = `${pct >= 100 ? 'مكتملة' : 'قيد اللعب'} — ${pct}%`;
+          const bc = document.createElement('div'); bc.className = 'bar-controls';
+          const bw = document.createElement('div'); bw.className = 'bar-wrap';
+          const bf = document.createElement('div'); bf.className = 'bar-fill' + (pct >= 100 ? ' completed' : '');
+          bf.style.width = pct + '%'; bf.style.background = barColor(pct); bw.appendChild(bf);
+          const sl = document.createElement('input'); sl.type='range'; sl.className='pct-slider'; sl.min='0'; sl.max='100'; sl.value=String(pct);
+          sl.oninput = () => {
+            const v = Math.max(0, Math.min(100, Number(sl.value) || 0));
+            bf.style.width = v + '%'; bf.className = 'bar-fill' + (v >= 100 ? ' completed' : ''); bf.style.background = barColor(v);
+            sub.textContent = `${v >= 100 ? 'مكتملة' : 'قيد اللعب'} — ${v}%`;
+          };
+          sl.onchange = () => setPct(g.id, sl.value);
+          bc.append(bw, sl); main.append(title, sub, bc);
+          const act = document.createElement('div'); act.className = 'actions';
+          act.append(
+            sq('✓', 'sq-btn check' + (d ? ' active' : ''), () => setPct(g.id, d ? Math.min(pct, 90) : 100)),
+            sq('✕', 'sq-btn del', () => { wr(K.g, rd(K.g, []).filter(x => x.id !== g.id)); rGames(); })
+          );
+          row.append(main, act); el.appendChild(row);
+        });
+      }
+
+      function renderPrayerList() {
+        const box = $('prayerList'); if (!box) return;
+        const dk = todayKey(), allDone = rd(PK.done, {}), todayDone = allDone[dk] || {};
+        const doneCount = P_ORDER.filter(p => todayDone[p.key]).length;
+        if ($('prayerCount')) $('prayerCount').textContent = `${doneCount} / 5`;
+        box.innerHTML = '';
+        P_ORDER.forEach(p => {
+          const t = prayerTimings && prayerTimings[p.key] ? String(prayerTimings[p.key]).slice(0, 5) : '--:--';
+          const checked = Boolean(todayDone[p.key]);
+          const row = document.createElement('div'); row.className = 'item';
+          const main = document.createElement('div'); main.className = 'item-main';
+          const title = document.createElement('div'); title.className = 'item-title' + (checked ? ' done' : ''); title.textContent = p.label;
+          const sub = document.createElement('div'); sub.className = 'item-sub'; sub.textContent = `الموعد: ${t}`;
+          main.append(title, sub);
+          const act = document.createElement('div'); act.className = 'actions';
+          act.append(sq('✓', 'sq-btn check' + (checked ? ' active' : ''), () => {
+            const map = rd(PK.done, {}); map[dk] = map[dk] || {}; map[dk][p.key] = !map[dk][p.key];
+            wr(PK.done, map); renderPrayerList();
+          }));
+          row.append(main, act); box.appendChild(row);
+        });
+      }
+
+      async function loadPrayers(force = false) {
+        const dk = todayKey(), cache = rd(PK.cache, {});
+        if (!force && cache.date === dk && cache.city === prayerCity && cache.timings) {
+          prayerTimings = cache.timings;
+          if ($('prayerStatus')) $('prayerStatus').textContent = `مصر — ${prayerCity}`;
+          renderPrayerList(); return;
+        }
+        try {
+          const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(prayerCity)}&country=Egypt&method=5`;
+          const res = await fetch(url), json = await res.json(), t = json && json.data && json.data.timings;
+          if (t) {
+            prayerTimings = t; wr(PK.cache, { date: dk, city: prayerCity, timings: t });
+            if ($('prayerStatus')) $('prayerStatus').textContent = `مصر — ${prayerCity}`;
+            renderPrayerList();
+          }
+        } catch {
+          if (cache.timings) { prayerTimings = cache.timings; if ($('prayerStatus')) $('prayerStatus').textContent = 'وضع أوفلاين (محفوظ)'; renderPrayerList(); }
+          else if ($('prayerStatus')) $('prayerStatus').textContent = 'تعذر التحميل';
+        }
+      }
+
+      function checkPrayerAdhan() {
+        if (!prayerTimings) return;
+        const n = new Date(), ct = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+        const dk = todayKey(), fired = rd(PK.fired, {}); let ch = false;
+        P_ORDER.forEach(p => {
+          const pt = String(prayerTimings[p.key] || '').slice(0, 5);
+          if (pt === ct) {
+            const key = `adhan_${prayerCity}_${p.key}_${dk}_${ct}`;
+            if (!fired[key]) {
+              fired[key] = true; ch = true; playAdhan();
+              if (window.trackerApp && typeof window.trackerApp.notifyLesson === 'function') window.trackerApp.notifyLesson(`حان الآن موعد ${p.label}`);
+              else if ('Notification' in window && Notification.permission === 'granted') new Notification(`حان الآن موعد ${p.label}`);
+            }
+          }
+        });
+        if (ch) wr(PK.fired, fired);
+      }
+
+      function tick() {
+        const n = new Date(), h = n.getHours(), m = String(n.getMinutes()).padStart(2,'0');
+        if ($('clock12')) $('clock12').textContent = `${String(h % 12 || 12).padStart(2,'0')}:${m} ${h >= 12 ? 'PM' : 'AM'}`;
+        if ($('clockDay')) $('clockDay').textContent = ED[n.getDay()];
+      }
+
+      function checkDue() {
+        if (!notifyOn) return;
+        const n = new Date(), d = n.getDay();
+        const ct = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+        const dk = todayKey(), fired = rd(K.f, {}); let ch = false;
+        rd(K.s, []).forEach(x => { if ((!x.days || !x.days.length || x.days.includes(d)) && x.time === ct) { const k = `s_${x.id}_${dk}_${ct}`; if (!fired[k]) { fired[k] = true; ch = true; alertMsg(x.name); } } });
+        rd(K.t, []).forEach(x => { if (x.time === ct) { const k = `t_${x.id}_${dk}_${ct}`; if (!fired[k]) { fired[k] = true; ch = true; alertMsg(x.name); } } });
+        if (ch) wr(K.f, fired);
+      }
+
+      function setTh(mode) {
+        document.body.classList.toggle('light', mode === 'light');
+        if ($('themeBtn')) $('themeBtn').textContent = mode === 'light' ? '🌙' : '☀️';
+        wr(K.th, mode);
+      }
+
+      if ($('schedForm')) $('schedForm').onsubmit = e => { e.preventDefault(); const arr = rd(K.s, []); arr.push({ id:String(Date.now()+Math.random()), name:$('schedName').value.trim(), time:$('schedTime').value, days:days.slice(), done:false }); wr(K.s, arr); $('schedName').value=''; rList(K.s,'schedList','schedCount',true); };
+      if ($('tasksForm')) $('tasksForm').onsubmit = e => { e.preventDefault(); const arr = rd(K.t, []); arr.push({ id:String(Date.now()+Math.random()), name:$('taskName').value.trim(), time:$('taskTime').value, done:false }); wr(K.t, arr); $('taskName').value=''; rList(K.t,'tasksList','tasksCount',false); };
+      if ($('gamesForm')) $('gamesForm').onsubmit = e => { e.preventDefault(); const pct = Math.max(0, Math.min(100, Number($('gamePct').value)||0)); const arr = rd(K.g, []); arr.push({ id:String(Date.now()+Math.random()), name:$('gameName').value.trim(), pct, status:pct>=100?'done':$('gameStatus').value }); wr(K.g, arr); $('gameName').value=''; $('gamePct').value='0'; rGames(); };
+
+      document.querySelectorAll('.filter-btn').forEach(b => b.onclick = () => { document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); gf = b.dataset.filter; rGames(); });
+      if ($('menuBtn')) $('menuBtn').onclick = () => { if ($('sidebar')) $('sidebar').classList.toggle('closed'); };
+      if ($('themeBtn')) $('themeBtn').onclick = () => setTh(document.body.classList.contains('light') ? 'dark' : 'light');
+      if ($('notifyToggle')) $('notifyToggle').onclick = async () => {
+        const next = !notifyOn;
+        if (next && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
+        notifyOn = next; wr(K.n, notifyOn); syncNotify();
+      };
+      if ($('navAll')) $('navAll').onclick = () => applySec('all');
+      if ($('navGoals')) $('navGoals').onclick = () => applySec('goals');
+      if ($('navTasks')) $('navTasks').onclick = () => applySec('tasks');
+      if ($('navGames')) $('navGames').onclick = () => applySec('games');
+      if ($('navPrayer')) $('navPrayer').onclick = () => applySec('prayer');
+
+      if ($('nextDhikrBtn')) $('nextDhikrBtn').onclick = () => { dhikrIdx = (dhikrIdx + 1) % DHIKR.length; wr(K.d, dhikrIdx); renderDhikr(); };
+      if ($('hideDhikrBtn')) $('hideDhikrBtn').onclick = () => { if ($('dhikrBanner')) $('dhikrBanner').classList.add('hidden-sec'); };
+
+      if ($('prayerCity')) $('prayerCity').onchange = async e => { prayerCity = e.target.value || 'Menofia'; wr(PK.city, prayerCity); await loadPrayers(true); };
+
+      if ($('backupBtn')) $('backupBtn').onclick = () => {
+        const blob = new Blob([JSON.stringify({ sched:rd(K.s,[]), tasks:rd(K.t,[]), games:rd(K.g,[]), prayersDone:rd(PK.done,{}), exportedAt:new Date().toISOString() }, null, 2)], { type:'application/json' });
+        const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'tracker-backup.json'; a.click(); URL.revokeObjectURL(u);
+      };
+      if ($('restoreBtn')) $('restoreBtn').onclick = () => { if ($('restoreInput')) $('restoreInput').click(); };
+      if ($('restoreInput')) $('restoreInput').onchange = async e => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        try {
+          const d = JSON.parse(await f.text());
+          if (Array.isArray(d.sched)) wr(K.s, d.sched);
+          if (Array.isArray(d.tasks)) wr(K.t, d.tasks);
+          if (Array.isArray(d.games)) wr(K.g, d.games);
+          if (d.prayersDone && typeof d.prayersDone === 'object') wr(PK.done, d.prayersDone);
+          rList(K.s,'schedList','schedCount',true); rList(K.t,'tasksList','tasksCount',false); rGames(); renderPrayerList();
+        } catch {}
+        e.target.value = '';
+      };
+
+      notifyOn = Boolean(rd(K.n, true));
+      dhikrIdx = Number(rd(K.d, Math.floor(Math.random() * DHIKR.length))) || 0;
+      prayerCity = rd(PK.city, 'Menofia') || 'Menofia';
+      if ($('prayerCity')) $('prayerCity').value = prayerCity;
+
+      setTh(rd(K.th, 'dark'));
+      syncNotify();
+      applySec(rd(K.sec, 'all'));
+      renderDhikr();
+      rDays(); rList(K.s,'schedList','schedCount',true); rList(K.t,'tasksList','tasksCount',false); rGames();
+      loadPrayers(false);
+      tick(); checkDue(); checkPrayerAdhan();
+      setInterval(tick, 1000);
+      setInterval(() => { checkDue(); checkPrayerAdhan(); }, 30000);
+      setInterval(() => loadPrayers(false), 3600000);
+    })();
+  </script>
+</body>
+</html>
